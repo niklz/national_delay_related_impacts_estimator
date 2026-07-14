@@ -65,6 +65,34 @@ glanceUI <- function(id,
         background-color: #003087;
         border-radius: 3px 3px 0 0;
       }
+/* 1. Force the Reactable header to the top */
+      .my-sticky-table .rt-thead {
+        position: sticky !important;
+        top: 0 !important;
+        z-index: 9999 !important; 
+        background-color: #ffffff !important;
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05) !important; 
+      }
+
+      /* 2. Target the invisible wrapper of the FIRST row (Total) */
+      .my-sticky-table .rt-tbody .rt-tr-group:first-child {
+        position: sticky !important;
+        /* THIS NUMBER MUST MATCH THE HEIGHT OF YOUR HEADER */
+        top: 65px !important; 
+        z-index: 9998 !important;
+      }
+      
+      /* 3. Style the actual Total row inside that wrapper */
+      .my-sticky-table .rt-tbody .rt-tr-group:first-child .rt-tr {
+        background-color: #e2e8f0 !important;
+        font-weight: bold !important;
+        box-shadow: inset 0 -1px 0 rgba(0,0,0,0.1), inset 0 1px 0 rgba(0,0,0,0.1) !important;
+      }
+
+      /* 4. Ensure standard rows alternate colors nicely */
+      .my-sticky-table .rt-tbody .rt-tr-group:nth-child(even):not(:first-child) .rt-tr {
+         background-color: #f8fafc !important;
+      }
     "
       )
     )),
@@ -109,9 +137,9 @@ glanceUI <- function(id,
     # SINGLE CARD LAYOUT WITH SLEEK HOVER TABS
     card(
       full_screen = TRUE,
+      fill = FALSE,
       card_body(
         class = "content-card-body",
-        
         div(
           class = "content-table-scroll",
           withSpinner(
@@ -160,11 +188,30 @@ glanceServer <- function(id) {
       
       reactable(
         display_df,
+        class = "my-sticky-table",
         pagination = FALSE,
         filterable = TRUE,
         highlight = TRUE,
         fullWidth = TRUE,
-        style = list(width = "100%", overflowX = "hidden"),
+        
+        style = list(
+          width = "100%", 
+          # maxHeight = "1440px",
+          # height = "1440px",
+          height = "calc(100vh - 375px)",
+          overflowY = "auto", 
+          overflowX = "hidden"
+        ),
+        
+        theme = reactableTheme(
+          headerStyle = list(
+            position = "sticky",
+            top = 0,
+            zIndex = 99,           # Keeps headers above the scrolling rows
+            backgroundColor = "#ffffff", # Prevents text from bleeding through as you scroll
+            boxShadow = "inset 0 -1px 0 rgba(0, 0, 0, 0.1)" # Preserves the header's bottom border
+          )
+        ),
         
         defaultColDef = colDef(
           align = "center",

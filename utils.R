@@ -491,6 +491,111 @@ reactable_percent_bar_formatter <- function(max_val, df, column_name = "Trust", 
   }
 }
 
+
+#' Create a modular bullet-style percent bar formatter with a national benchmark
+#'
+#' @param max_val Maximum value in the domain (used to scale 0-100% position across the bar width).
+#' @param df Dataframe context evaluated.
+#' @param column_name Column name used to identify the "Total" row. Defaults to "Trust".
+#' @param value_col Column containing row-level proportion/percentage values (0 to 1 scale).
+#' @param pos_clr Color used when value <= national benchmark (better performance).
+#' @param neg_clr Color used when value > national benchmark (worse performance).
+reactable_bullet_bar_formatter <- function(
+    max_val,
+    df,
+    column_name = "Trust",
+    value_col = "Proportion DTA > 4 hours",
+    pos_clr = "#86efac", # Soft Green
+    neg_clr = "#fca5a5"  # Soft Red
+) {
+  
+  # Calculate national benchmark percentage (0-100 scale)
+  total_row <- df[df[[column_name]] == "Total", ]
+  global_val <- if (nrow(total_row) > 0) total_row[[value_col]][1] else NA
+  
+  # Convert to percentage relative to max_val
+  max_val_pct <- if (!is.null(max_val) && max_val > 0) max_val else 1
+  
+  function(value, index) {
+    if (is.na(value) || is.nan(value)) return("-")
+    
+    is_total <- df[[column_name]][index] == "Total"
+    
+    # Format raw proportions to 0-100 scale percentages
+    est_pct_raw <- value * 100
+    global_pct_raw <- if (!is.na(global_val)) global_val * 100 else NA
+    
+    # Position calculations relative to max_val scale (0-100% container width)
+    bar_fill_width <- min(100, max(0, (value / max_val_pct) * 100))
+    dot_pos <- bar_fill_width
+    tick_pos <- if (!is.na(global_val)) min(100, max(0, (global_val / max_val_pct) * 100)) else NULL
+    
+    # Conditional coloring logic (Lower delays = positive performance)
+    bar_color <- if (!is.na(global_val) && value <= global_val) pos_clr else neg_clr
+    
+    htmltools::div(
+      style = "padding: 0 16px; width: 100%;",
+      htmltools::div(
+        style = "position: relative; width: 100%; height: 20px; display: flex; align-items: center; margin-top: 12px; margin-bottom: 12px;",
+        
+        # 1. Axis Line (Background Track)
+        htmltools::div(
+          style = "position: absolute; left: 0; right: 0; height: 1px; background-color: #cbd5e1; z-index: 1;"
+        ),
+        
+        # 2. Main Progress Bar (Grows from 0% to row value)
+        if (!is_total) {
+          htmltools::div(
+            style = sprintf(
+              "position: absolute; left: 0; width: %s%%; height: 6px; background-color: %s; border-radius: 3px; z-index: 3;",
+              bar_fill_width,
+              bar_color
+            )
+          )
+        },
+        
+        # 3. Dot Marker
+        htmltools::div(
+          style = sprintf(
+            "position: absolute; left: %s%%; width: 12px; height: 12px; background-color: #2563eb; border-radius: 50%%; transform: translateX(-50%%); z-index: 5; box-shadow: 0 0 0 2px #fff;",
+            dot_pos
+          )
+        ),
+        
+        # 4. Dot Value Label (Above)
+        htmltools::div(
+          style = sprintf(
+            "position: absolute; left: %s%%; top: -16px; transform: translateX(-50%%); font-size: 12px; font-weight: 700; color: #1e3a8a; z-index: 5; white-space: nowrap;",
+            dot_pos
+          ),
+          if (is_total) sprintf("National Average %.0f%%", global_pct_raw) else sprintf("%.0f%%", est_pct_raw)
+        ),
+        
+        # 5. National Benchmark Tick Line
+        if (!is_total && !is.null(tick_pos)) {
+          htmltools::div(
+            style = sprintf(
+              "position: absolute; left: %s%%; width: 2px; height: 16px; background-color: #475569; transform: translateX(-50%%); z-index: 4;",
+              tick_pos
+            )
+          )
+        },
+        
+        # 6. National Benchmark Label (Below)
+        if (!is_total && !is.null(tick_pos)) {
+          htmltools::div(
+            style = sprintf(
+              "position: absolute; left: %s%%; bottom: -14px; transform: translateX(-50%%); font-size: 11px; font-weight: 600; color: #475569; z-index: 4; white-space: nowrap;",
+              tick_pos
+            ),
+            sprintf("National (%.0f%%)", global_pct_raw)
+          )
+        }
+      )
+    )
+  }
+}
+
 #' Create a reusable standard numeric bar formatter for reactable cards
 #' Migrated to use safe dataframe contextual matching for robust rendering inside modules.
 #' 
@@ -539,6 +644,195 @@ reactable_bar_formatter <- function(max_val, df, column_name = "Trust", color = 
         textAlign = "center"
       ),
       scales::comma(value, accuracy = 1)
+    )
+  }
+}
+
+#' Create a bullet-style percent bar formatter with dynamic divergent coloring
+#'
+#' @param max_val Maximum value in the domain (used to scale bar width 0-100%).
+#' @param df Dataframe context evaluated.
+#' @param column_name Column name used to identify the "Total" row. Defaults to "Trust".
+#' @param value_col Column containing row-level values.
+reactable_divergent_bullet_formatter <- function(
+    max_val,
+    df,
+    column_name = "Trust",
+    value_col = "Proportion DTA > 4 hours"
+) {
+  
+  # Define your custom 13-step divergent hex palette
+  divergent_colors <- c(
+    "#166534", "#417b51", "#64926e", "#86a98d", "#a9c1ad", "#cdd9cf", # Green side
+    "#f1f1f1",                                                      # Neutral (Total/National Line)
+    "#e8cec9", "#ddaca3", "#cf8a7e", "#bf685b", "#ad453a", "#991b1b"  # Red side
+  )
+  
+  # Create a continuous color interpolation function (0 = Deep Green, 0.5 = Neutral, 1 = Deep Red)
+  color_ramp <- colorRampPalette(divergent_colors)
+  
+  # Fetch national benchmark
+  total_row <- df[df[[column_name]] == "Total", ]
+  global_val <- if (nrow(total_row) > 0) total_row[[value_col]][1] else NA
+  
+  # Set max scale limit
+  max_val_pct <- if (!is.null(max_val) && max_val > 0) max_val else 1
+  
+  function(value, index) {
+    if (is.na(value) || is.nan(value)) return("-")
+    
+    is_total <- df[[column_name]][index] == "Total"
+    
+    est_pct_raw <- value * 100
+    global_pct_raw <- if (!is.na(global_val)) global_val * 100 else NA
+    
+    # Position scaling relative to max_val
+    bar_fill_width <- min(100, max(0, (value / max_val_pct) * 100))
+    dot_pos <- bar_fill_width
+    tick_pos <- if (!is.na(global_val)) min(100, max(0, (global_val / max_val_pct) * 100)) else NULL
+    
+    # Dynamic Divergent Color Mapping
+    bar_color <- if (!is.na(global_val)) {
+      # Compute the maximum distance to normalize delta across both directions
+      max_delta <- max(abs(max_val_pct - global_val), abs(0 - global_val), na.rm = TRUE)
+      
+      # Calculate distance from benchmark (-1 to +1 range)
+      delta <- (value - global_val) / max_delta
+      
+      # Map delta (-1..+1) onto the color ramp scale (0..1)
+      scaled_position <- min(1, max(0, (delta + 1) / 2))
+      
+      # Extract exact interpolated hex code
+      color_ramp(100)[round(scaled_position * 99) + 1]
+    } else {
+      "#cbd5e1" # Default fallback line color if no total exists
+    }
+    
+    htmltools::div(
+      style = "padding: 0 16px; width: 100%;",
+      htmltools::div(
+        style = "position: relative; width: 100%; height: 20px; display: flex; align-items: center; margin-top: 12px; margin-bottom: 12px;",
+        
+        # 1. Axis Line
+        htmltools::div(
+          style = "position: absolute; left: 0; right: 0; height: 1px; background-color: #cbd5e1; z-index: 1;"
+        ),
+        
+        # 2. Progress Bar (Colored using dynamic divergent palette)
+        if (!is_total) {
+          htmltools::div(
+            style = sprintf(
+              "position: absolute; left: 0; width: %s%%; height: 6px; background-color: %s; border-radius: 3px; z-index: 3;",
+              bar_fill_width,
+              bar_color
+            )
+          )
+        },
+        
+        # 3. Trust Marker Dot
+        htmltools::div(
+          style = sprintf(
+            "position: absolute; left: %s%%; width: 12px; height: 12px; background-color: #2563eb; border-radius: 50%%; transform: translateX(-50%%); z-index: 5; box-shadow: 0 0 0 2px #fff;",
+            dot_pos
+          )
+        ),
+        
+        # 4. Dot Value Label (Top)
+        htmltools::div(
+          style = sprintf(
+            "position: absolute; left: %s%%; top: -16px; transform: translateX(-50%%); font-size: 12px; font-weight: 700; color: #1e3a8a; z-index: 5; white-space: nowrap;",
+            dot_pos
+          ),
+          if (is_total) sprintf("National Average: %.1f%%",global_pct_raw) else sprintf("%.0f%%", est_pct_raw)
+        ),
+        
+        # 5. National Tick Line
+        if (!is_total && !is.null(tick_pos)) {
+          htmltools::div(
+            style = sprintf(
+              "position: absolute; left: %s%%; width: 2px; height: 16px; background-color: #475569; transform: translateX(-50%%); z-index: 4;",
+              tick_pos
+            )
+          )
+        },
+        
+        # 6. National Label (Bottom)
+        if (!is_total && !is.null(tick_pos)) {
+          htmltools::div(
+            style = sprintf(
+              "position: absolute; left: %s%%; bottom: -14px; transform: translateX(-50%%); font-size: 11px; font-weight: 600; color: #475569; z-index: 4; white-space: nowrap;",
+              tick_pos
+            ),
+            sprintf("National (%.1f%%)", global_pct_raw)
+          )
+        }
+      )
+    )
+  }
+}
+
+#' Bar formatter that preserves custom text formatting (Rate + Total count)
+#'
+#' @param max_val Maximum value used to scale the background bar width.
+#' @param df The dataframe context being evaluated.
+#' @param column_name The column used to check row roles ("Trust").
+#' @param drd_col The column name containing raw delay-related death totals.
+#' @param bar_color Fill color for the background bar.
+reactable_rate_bar_formatter <- function(
+    max_val,
+    df,
+    column_name = "Trust",
+    drd_col = "Estimated Delay-Related Deaths",
+    bar_color = "#e2e8f0"
+) {
+  function(value, index) {
+    # 1. NA/NaN handling
+    if (is.na(value) || is.nan(value)) return("-")
+    
+    is_total <- df[[column_name]][index] == "Total"
+    drd_value <- df[[drd_col]][index]
+    
+    # 2. Replicate text string formatting logic
+    display_text <- if (is.na(drd_value)) {
+      as.character(value)
+    } else {
+      paste0(sprintf("%.1f", value), " (", scales::comma(round(drd_value)), ")")
+    }
+    
+    # Do not render background bar for Total row
+    if (is_total) {
+      return(
+        tags$div(
+          style = list(
+            fontWeight = "bold",
+            padding = "2px 6px",
+            textAlign = "center"
+          ),
+          display_text
+        )
+      )
+    }
+    
+    # 3. Calculate percentage width for the bar
+    bar_pct <- if (!is.na(max_val) && max_val > 0) {
+      min(100, max(0, (value / max_val) * 100))
+    } else {
+      0
+    }
+    
+    # 4. Render bar with text overlay
+    tags$div(
+      style = list(
+        position = "relative",
+        background = sprintf("linear-gradient(90deg, %s %.1f%%, #f8fafc %.1f%%)", bar_color, bar_pct, bar_pct),
+        borderRadius = "4px",
+        padding = "2px 6px",
+        width = "100%",
+        textAlign = "center",
+        fontWeight = "normal",
+        color = "#1e293b"
+      ),
+      display_text
     )
   }
 }

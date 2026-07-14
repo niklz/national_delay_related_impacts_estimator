@@ -57,7 +57,8 @@ source("modules/mod_about.R")
 # Read data
 ae_impacts <- read_csv(
   "https://raw.githubusercontent.com/niklz/excess_impacts_national/refs/heads/main/data/ae_impacts.csv"
-)
+) %>%
+  filter(!all(tot_ae_adm == 0), .by = org) 
 
 # long data for time series
 ae_impacts_long <- prep_historical_data(ae_impacts)
@@ -138,7 +139,7 @@ table_data <- local({
       `Percent change (Delay-Related Deaths)` = trend_velocity_pct,
       Trend = status_arrow
     ) %>%
-    mutate(`Proportion DTA > 4 hours` = 100*(`Number of DTA > 4 hours`/`Total admissions`)) %>%
+    mutate(`Proportion DTA > 4 hours` = (`Number of DTA > 4 hours`/`Total admissions`)) %>%
     mutate(`Estimated deaths per thousand admissions` = case_when(
       (`Estimated Delay-Related Deaths` != 0 & `Total admissions` != 0) ~ 1000*(`Estimated Delay-Related Deaths`/`Total admissions`),
       (`Estimated Delay-Related Deaths` == 0 | `Total admissions` ==0) ~ 0,
@@ -153,6 +154,12 @@ table_data <- local({
       across(
       c(`Percent change (Delay-Related Deaths)`, `Proportion DTA > 4 hours`),  ~ round(.x, 2)
     ))
+  
+  global_rate <- processed_data$`Number of DTA > 4 hours`[processed_data$Trust == "Total"] / pmax(1, processed_data$`Total admissions`[processed_data$Trust == "Total"])
+  # global_rate <- processed_data[processed_data$Trust == "Total", ]$`Proportion DTA > 4 hours`
+  processed_data$expected_dta <- processed_data$`Total admissions` * global_rate
+  processed_data$net_timely <- processed_data$expected_dta - processed_data$`Number of DTA > 4 hours`
+  
 
   total_row <- processed_data %>% filter(Trust == "Total")
   main_data <- processed_data %>%

@@ -107,13 +107,12 @@ glanceUI <- function(id,
     
     # ==========================================
     # SINGLE CARD LAYOUT WITH SLEEK HOVER TABS
-    # ==========================================
-    navset_card_tab(
+    card(
       full_screen = TRUE,
-      
-      # TAB 1: Latest Reporting Period Overview
-      nav_panel(title = "Latest Monthly A&E Admission Data", card_body(
-        class = "content-card-body", div(
+      card_body(
+        class = "content-card-body",
+        
+        div(
           class = "content-table-scroll",
           withSpinner(
             reactableOutput(ns("overview_table")),
@@ -122,20 +121,7 @@ glanceUI <- function(id,
             size = 0.7
           )
         )
-      )),
-      
-      # TAB 2: 3-Month Performance vs National
-      nav_panel(title = "3-Month Admission Time Performance vs National", card_body(
-        class = "content-card-body", div(
-          class = "content-table-scroll",
-          withSpinner(
-            reactableOutput(ns("perf_3month")),
-            type = SPINNER_TYPE,
-            color = "#003087",
-            size = 0.7
-          )
-        )
-      ))
+      )
     )
   )
 }
@@ -158,11 +144,14 @@ glanceServer <- function(id) {
         `Proportion DTA > 4 hours`,
         `Estimated Delay-Related Deaths`,
         `Estimated deaths per thousand admissions`,
-        `Trend`
+        `Trend`,
+        net_timely
       )
       
       valid_rows <- display_df %>% filter(Trust != "Total")
       max_admissions <- max(valid_rows$`Total admissions`, na.rm = TRUE)
+      max_drd_rate <- max(valid_rows$`Estimated deaths per thousand admissions`, na.rm = TRUE)
+      
       
       clean_pcts <- valid_rows$`Proportion DTA > 4 hours`
       clean_pcts <- clean_pcts[!is.na(clean_pcts) &
@@ -225,45 +214,37 @@ glanceServer <- function(id) {
           
           `Proportion DTA > 4 hours` = colDef(
             name = "% Waiting > 4 hrs for admission",
-            minWidth = 110,
+            minWidth = 180,
             headerStyle = list(
               whiteSpace = "normal",
               wordBreak = "normal",
               lineHeight = "1.2",
               paddingBottom = "4px"
             ),
-            cell = reactable_percent_bar_formatter(max_pct, df = display_df, bar_color = "#cbd5e1")
+            cell = reactable_divergent_bullet_formatter(
+              max_val = max_pct,
+              df = display_df,
+              value_col = "Proportion DTA > 4 hours"
+            )
           ),
           
           `Estimated Delay-Related Deaths` = colDef(show = FALSE),
           
           `Estimated deaths per thousand admissions` = colDef(
             name = "Estimated Delay-Related Deaths: Rate* (Total)",
-            minWidth = 140,
+            minWidth = 160,
             headerStyle = list(
               whiteSpace = "normal",
               wordBreak = "normal",
               lineHeight = "1.2",
               paddingBottom = "4px"
             ),
-            cell = function(value, index) {
-              drd_value <- display_df$`Estimated Delay-Related Deaths`[index]
-              is_total <- display_df$Trust[index] == "Total"
-              
-              if (is.na(value)) {
-                display_text <- "-"
-              } else if (is.na(drd_value)) {
-                display_text <- as.character(value)
-              } else {
-                display_text <- paste0(round(value, 1), " (", scales::comma(round(drd_value)), ")")
-              }
-              
-              tags$span(style = list(fontWeight = if (is_total)
-                "bold"
-                else
-                  "normal"),
-                display_text)
-            }
+            cell = reactable_rate_bar_formatter(
+              max_val = max_death_rate,
+              df = display_df,
+              drd_col = "Estimated Delay-Related Deaths",
+              bar_color = "#e2e8f0" # Soft grey fill (or customize to match your theme)
+            )
           ),
           
           Trend = colDef(
@@ -296,194 +277,8 @@ glanceServer <- function(id) {
               ),
               value)
             }
-          )
-        )
-      )
-    })
-    
-    # ==========================================================================
-    # 3 MONTH PERFORMANCE TABLE (With National-vs-Trust Visual Gaps)
-    # ==========================================================================
-    output$perf_3month <- renderReactable({
-      req(table_data_3mo)
-      
-      # Calculate "Delays Prevented" (Net Impact vs National Rate)
-      global_rate <- table_data_3mo$`Number of DTA > 4 hours`[table_data_3mo$Trust == "Total"] / pmax(1, table_data_3mo$`Total admissions`[table_data_3mo$Trust == "Total"])
-      table_data_3mo$Expected <- table_data_3mo$`Total admissions` * global_rate
-      
-      # Positive = Fewer delays than expected (Good). Negative = More delays (Bad).
-      table_data_3mo$net_timely <- table_data_3mo$Expected - table_data_3mo$`Number of DTA > 4 hours`
-      
-      # Sort: 'Total' at TOP, sort the rest by Net Timely Admissions (Descending)
-      is_not_total <- table_data_3mo$Trust != "Total"
-      table_data_3mo <- table_data_3mo[order(is_not_total, -table_data_3mo$net_timely), ]
-      
-      table_data_3mo$Visual <- NA
-      table_data_3mo <- table_data_3mo %>% relocate(net_timely, .after = last_col())
-      
-      # Render Table
-      reactable(
-        table_data_3mo,
-        pagination = FALSE,
-        filterable = TRUE,
-        highlight = TRUE,
-        fullWidth = TRUE,
-        style = list(width = "100%", fontSize = "16px"),
-        
-        theme = reactableTheme(cellPadding = "16px 12px"),
-        
-        defaultColDef = colDef(
-          align = "center",
-          filterMethod = JS(
-            "function(rows, columnId, filterValue) {
-              return rows.filter(function(row) {
-                // Always keep the Total row visible
-                if (row.values['Trust'] === 'Total') {
-                  return true;
-                }
-                // Perform standard text filtering for all other rows
-                const val = row.values[columnId];
-                if (val === null || val === undefined) {
-                  return false;
-                }
-                return String(val).toLowerCase().includes(String(filterValue).toLowerCase());
-              });
-            }"
-          )
-        ),
-        
-        rowStyle = function(index) {
-          if (table_data_3mo$Trust[index] == "Total") {
-            return(list(
-              fontWeight = "bold",
-              background = "#e2e8f0"
-            ))
-          }
-          if (index %% 2 == 0) {
-            return(list(background = "#f1f5f9")) # Clean gray striping
-          }
-          return(list(background = "#ffffff"))
-        },
-        
-        columns = list(
-          Trust = colDef(
-            name = "Provider",
-            align = "left",
-            minWidth = 180
           ),
-          
-          # Hiding this column as it's represented visually and via net_timely
-          `Number of DTA > 4 hours` = colDef(show = FALSE),
-          
-          # Whole-number display with thousands separators, keeping native numeric sort intact
-          `Total admissions` = colDef(
-            name = "Total admissions",
-            minWidth = 100,
-            format = colFormat(separators = TRUE, digits = 0)
-          ),
-          
-          # Hide analytical support variables
-          `Proportion DTA > 4 hours` = colDef(show = FALSE),
-          `Estimated Delay-Related Deaths` = colDef(show = FALSE),
-          `Estimated deaths per thousand admissions` = colDef(show = FALSE),
-          Expected = colDef(show = FALSE),
-          
-          # The custom "Trust vs National" Gap Visual Column
-          Visual = colDef(
-            name = ">4hr admission breach performance vs national average",
-            minWidth = 180,
-            headerStyle = list(
-              whiteSpace = "normal",
-              wordBreak = "normal",
-              lineHeight = "1.2",
-              paddingBottom = "4px"
-            ),
-            
-            cell = function(value, index) {
-              is_total <- table_data_3mo$Trust[index] == "Total"
-              
-              global_pct <- global_rate * 100
-              est_pct   <- table_data_3mo$`Proportion DTA > 4 hours`[index] * 100
-              
-              div(
-                style = "padding: 0 24px; width: 100%;",
-                div(
-                  style = "position: relative; width: 100%; height: 20px; display: flex; align-items: center; margin-top: 12px; margin-bottom: 12px;",
-                  
-                  # Axis reference line
-                  div(style = "position: absolute; left: 0; right: 0; height: 1px; background-color: #cbd5e1; z-index: 1;"),
-                  
-                  # 1. Performance Gap Bar
-                  if (!is_total) {
-                    gap_left <- min(global_pct, est_pct)
-                    gap_width <- abs(global_pct - est_pct)
-                    # Green = below average (fewer delays), Red = above average (more delays)
-                    gap_color <- if (est_pct < global_pct)
-                      POS_CLR_LGT
-                    else
-                      NEG_CLR_LGT
-                    
-                    div(
-                      style = sprintf(
-                        "position: absolute; left: %s%%; width: %s%%; height: 6px; background-color: %s; border-radius: 3px; z-index: 3;",
-                        gap_left,
-                        gap_width,
-                        gap_color
-                      )
-                    )
-                  } else {
-                    NULL
-                  },
-                  
-                  # 2. Trust Rate Dot (Blue marker)
-                  div(
-                    style = sprintf(
-                      "position: absolute; left: %s%%; width: 12px; height: 12px; background-color: #2563eb; border-radius: 50%%; transform: translateX(-50%%); z-index: 5; box-shadow: 0 0 0 2px #fff;",
-                      est_pct
-                    )
-                  ),
-                  
-                  # 3. Trust Value Label (Above dot, formatted to 0 decimals)
-                  div(
-                    style = sprintf(
-                      "position: absolute; left: %s%%; top: -16px; transform: translateX(-50%%); font-size: 13px; font-weight: 700; color: #1e3a8a; z-index: 5; white-space: nowrap;",
-                      est_pct
-                    ),
-                    if (is_total)
-                      "National Average"
-                    else
-                      sprintf("%.0f%%", est_pct)
-                  ),
-                  
-                  # 4. National Tick Mark (Reference Line)
-                  if (!is_total) {
-                    div(
-                      style = sprintf(
-                        "position: absolute; left: %s%%; width: 2px; height: 16px; background-color: #475569; transform: translateX(-50%%); z-index: 4;",
-                        global_pct
-                      )
-                    )
-                  } else {
-                    NULL
-                  },
-                  
-                  # 5. National Label (Below line, formatted to 0 decimals)
-                  if (!is_total) {
-                    div(
-                      style = sprintf(
-                        "position: absolute; left: %s%%; bottom: -14px; transform: translateX(-50%%); font-size: 11px; font-weight: 600; color: #475569; z-index: 4; white-space: nowrap;",
-                        global_pct
-                      ),
-                      sprintf("National (%.0f%%)", global_pct)
-                    )
-                  } else {
-                    NULL
-                  }
-                )
-              )
-            }
-          ),
-          # Delays Prevented metric (styled + colorized whole numbers)
+          expected_dta = colDef(show =FALSE),
           net_timely = colDef(
             header = function(value)
               tags$span(
@@ -499,7 +294,7 @@ glanceServer <- function(id) {
               paddingBottom = "4px"
             ),
             cell = function(value, index) {
-              if (table_data_3mo$Trust[index] == "Total")
+              if (display_df$Trust[index] == "Total")
                 return("—")
               if (is.na(value))
                 return("-")
@@ -526,15 +321,8 @@ glanceServer <- function(id) {
           )
         )
       )
+      
     })
-    
-    # ==========================================================================
-    # PERFORMANCE OPTIMIZATION: PRE-RENDER TAB 2
-    # ==========================================================================
-    # Tells Shiny to evaluate and render the 3-month performance table even when
-    # the second tab is hidden. This guarantees the visual renders instantly
-    # without a loading spinner when clicked.
-    outputOptions(output, "perf_3month", suspendWhenHidden = FALSE)
     
   })
 }

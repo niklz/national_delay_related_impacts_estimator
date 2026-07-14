@@ -100,7 +100,7 @@ glanceUI <- function(id,
           "On a second tab, the 3-month admission performance is displayed. Instead of traditional breach counts, we evaluate performance relative to the national benchmark using ",
           tags$strong("Additional Timely Admissions"),
           tags$sup("§"),
-          ". This metric calculates the net number of patients admitted within 4 hours compared to what would be expected under average national performance (where positive values indicate delays prevented/timely admissions, and negative values indicate excess delays)."
+          ". This metric calculates the net number of patients admitted within 4 hours compared to what would be expected under average national performance (where positive values indicate additional timely admissions / delays prevented, and negative values indicate excess delays)."
         )
       )
     ),

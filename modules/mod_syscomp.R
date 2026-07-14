@@ -404,8 +404,11 @@ sysCompServer <- function(id, ts_data, choices_list) {
         # 2. Reference Line for Residual state
         {
           if (input$resid == "Residual") {
-            geom_hline(
-              yintercept = 0,
+            geom_segment(
+              y = 0,
+              yend = 0,
+              x = min_date,
+              xend = max_date,
               color = "cornsilk4",
               linetype = "dashed",
               linewidth = 1

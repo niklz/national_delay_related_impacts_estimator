@@ -88,7 +88,7 @@ aboutUI <- function(id, title_1, title_2, title_3) {
       ),
       tags$p(
         style = "font-size: 1.1rem; line-height: 1.6; margin-bottom: 20px;",
-        "A tabular overview of the raw A&E admissions and wait-times data across England for the latest month. Includes an ", tags$strong("STL (Seasonal and Trend decomposition using LOESS)"), " model tracking 3-month trajectories to isolate improving or deteriorating Acute Trusts."
+        "A tabular overview of the raw A&E admissions and wait-times data across England for the latest month, and a 3-month performance report on admissions times vs the National average. Includes an ", tags$strong("STL (Seasonal and Trend decomposition using LOESS)"), " model tracking 3-month trajectories to isolate improving or deteriorating Providers."
       ),
       tags$h5(
         title_2, # Replace with actual variable/text if needed
@@ -96,7 +96,7 @@ aboutUI <- function(id, title_1, title_2, title_3) {
       ),
       tags$p(
         style = "font-size: 1.1rem; line-height: 1.6; margin-bottom: 20px;",
-        "Visualises DRD via adjustable regional time-series for seasonal analysis, spatial heatmaps for ICB/Cluster hotspot detection, and a Trust-level funnel plot. The funnel utilises an ", tags$strong("overdispersed binomial distribution (inflation factor of 3)"), " to separate true performance outliers from expected statistical noise."
+        "Visualises DRD via adjustable regional time-series for seasonal analysis, spatial heatmaps for ICB/Cluster hotspot detection, and a Provider-level funnel plot. The funnel utilises an ", tags$strong("overdispersed binomial distribution (inflation factor of 3)"), " to separate true performance outliers from expected statistical noise."
       ),
       tags$h5(
         title_3, # Replace with actual variable/text if needed
@@ -104,7 +104,7 @@ aboutUI <- function(id, title_1, title_2, title_3) {
       ),
       tags$p(
         style = "font-size: 1.1rem; line-height: 1.6; margin-bottom: 20px;",
-        "Allows users to isolate and side-by-side compare up to 5 Regions, ICBs, or Trusts over a longitudinal 12-month window. This view compares both the raw DRD and the estimated number of acute hospital beds lost to A&E boarding delays, quantifying the operational impact and failure-demand arising from issues in A&E."
+        "Allows users to isolate and side-by-side compare up to 5 Regions, ICBs, or Providers over a longitudinal 12-month window. This view compares both the raw DRD and the estimated number of acute hospital beds lost to A&E boarding delays, quantifying the operational impact and failure-demand arising from issues in A&E."
       ),
       
       tags$hr(style = "margin: 30px 0;"),

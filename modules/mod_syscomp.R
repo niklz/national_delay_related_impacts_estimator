@@ -2,54 +2,84 @@
 
 sysCompUI <- function(id, SPINNER_TYPE, title) {
   ns <- NS(id)
-
+  
   nav_panel(
     title = title,
     icon = icon("chart-line"),
+    
+    # [DELETED THE COMPETING SCRIPT FROM HERE]
+    
     card(
       fill = FALSE,
       style = "background-color: #F4F6F9;
          /*border: 1px solid #e2e8f0;*/
          box-shadow: none;",
-
+      
       card_body(
         fill = FALSE,
         style = "padding: 0.75rem 1rem;", # Snug padding (Top/Bottom, Left/Right)
-
+        
         tags$p(
           style = "margin: 0; font-size: 16px; color: #334155; line-height: 1.5;",
           "This section displays the estimated",
-          tags$strong("Delay-Related Death rate per 1,000 emergency admissions via type-1 A&E departments(*)"
-          ),
+          tags$strong("Delay-Related Death rate per 1,000 emergency admissions via type-1 A&E departments(*)"),
           " as a time-series chart. This chart can be used to compare any Region/ICB/Provider to the National baseline level via the selectors on the left.",
           "Delays in A&E are shown to increase ",
           tags$strong("acute length of stay"),
-           ". A second chart displays the average number of ",
-            tags$strong("acute beds"),
-          " in use at any time over the last 12-months attributable solely to admission delays.",
+          ". A second chart displays the average number of ",
+          tags$strong("acute beds"),
+          " in use at any time over the last 12-months attributable solely to admission delays."
         )
       )
     ),
-
+    
     layout_columns(
       col_widths = c(2, 5, 5),
-
+      
       # ==========================================
       # CARD 1: Controls & Selectors
       # ==========================================
       card(
         card_header("Select Region / ICB / Provider to compare:"),
         card_body(
-          selectInput(
-            inputId = ns("geo_level"),
-            label = "Select Grouping Level:",
-            choices = c(
-              "Region" = "region",
-              "ICB / cluster" = "cluster",
-              "Provider" = "trust"
-            ),
-            selected = "region"
+          # Wrapper DIV that Selectize cannot tamper with
+          tags$div(
+            id = ns("visibility_anchor"),
+            selectInput(
+              inputId = ns("geo_level"),
+              label = "Select Grouping Level:",
+              choices = c(
+                "Region" = "region",
+                "ICB / cluster" = "cluster",
+                "Provider" = "trust"
+              ),
+              selected = "region"
+            )
           ),
+          
+          # ==========================================
+          # VISIBILITY TRACKER (Watching the Div Anchor)
+          # ==========================================
+          tags$script(HTML(sprintf("
+            (function() {
+              var elId = '%1$s';
+              var shinyId = '%2$s';
+              
+              var checkVis = setInterval(function() {
+                var el = document.getElementById(elId);
+                
+                // Div anchor will have offsetWidth > 0 ONLY when parent tab is active
+                if (el && el.offsetWidth > 0 && el.offsetHeight > 0) {
+                  if (window.Shiny && window.Shiny.setInputValue) {
+                    console.log('Tab is visible! Triggering modal and default choices.');
+                    clearInterval(checkVis); // Stop polling permanently
+                    Shiny.setInputValue(shinyId, true, {priority: 'event'});
+                  }
+                }
+              }, 150);
+            })();
+          ", ns("visibility_anchor"), ns("is_visible")))),
+          
           tags$hr(),
           shinyWidgets::virtualSelectInput(
             inputId = ns("selected_entities"),
@@ -63,14 +93,14 @@ sysCompUI <- function(id, SPINNER_TYPE, title) {
           )
         )
       ),
-
+      
       # ==========================================
       # CARD 2: Timeseries Analysis Stack
       # ==========================================
       card(
         card_body(
           style = "padding: 0.5rem; display: flex; flex-direction: column; height: 100%; overflow: hidden;",
-
+          
           tags$style(HTML(
             "
       /* Constrain girafe widget to fill flex space without overflowing */
@@ -97,7 +127,7 @@ sysCompUI <- function(id, SPINNER_TYPE, title) {
       }
     "
           )),
-
+          
           # Pinned Top Row: Takes up remaining flex height
           div(
             class = "total-container",
@@ -112,7 +142,7 @@ sysCompUI <- function(id, SPINNER_TYPE, title) {
               size = 0.7
             )
           ),
-
+          
           div(
             class = "toggle-container",
             awesomeRadio(
@@ -127,27 +157,17 @@ sysCompUI <- function(id, SPINNER_TYPE, title) {
           )
         )
       ),
-
+      
       # ==========================================
       # CARD 3: Avoidable Bed Utilisation Chart
       # ==========================================
       card(
-        # full_screen = TRUE,
-        # card_header(
-        #   style = "display: flex; justify-content: center; align-items: center; text-align: center; min-height: auto; flex: 0 0 auto;",
-        #   span(
-        #     "Estimated avoidable acute bed utilisation", # (Or appropriate text for Card 3)
-        #     style = "font-weight: bold; font-size: 0.8vw; margin: 0;"
-        #   )
-        # ),
         card_body(
           style = "padding: 0.5rem; display: flex; flex-direction: column;",
           div(
             class = "bed-container",
-            # Simplified flex styling to fill the card
             style = "flex: 1; min-height: 0; width: 100%;",
             withSpinner(
-              # Changed height from "auto" to "100%"
               girafeOutput(ns("bed_plot"), width = "100%", height = "100%"),
               type = SPINNER_TYPE,
               color = "#003087",
@@ -168,8 +188,59 @@ sysCompServer <- function(id, ts_data, choices_list) {
       },
       once = TRUE
     )
-
+    
     ns <- session$ns
+    
+    # Track if we have done the initial load
+    rv <- reactiveValues(initialized = FALSE)
+    
+    # --------------------------------------------------------------------------
+    # 1. INITIALIZATION & MODAL (Fires ONLY when the tab is looked at)
+    # --------------------------------------------------------------------------
+    observeEvent(input$is_visible, {
+      req(choices_list[["region"]])
+      
+      # 1. Show the informational pop-up
+      showModal(modalDialog(
+        title = "Explore System Comparison",
+        "Three regions have been randonly selected to get you started. You can change your selection using the dropdown on the left.",
+        easyClose = TRUE,
+        footer = modalButton("Start Exploring")
+      ))
+      
+      # 2. Pick 3 random choices from the default 'region' level
+      initial_choices <- setdiff(choices_list[["region"]], "Total")
+      random_defaults <- sample(initial_choices, min(3, length(initial_choices)))
+      
+      # 3. Update the virtual select NOW THAT IT IS VISIBLE
+      shinyWidgets::updateVirtualSelect(
+        session = session,
+        inputId = "selected_entities",
+        choices = initial_choices,
+        selected = random_defaults
+      )
+      
+      # Mark as initialized so the user dropdown can take over
+      rv$initialized <- TRUE
+      
+    }, once = TRUE) # strictly runs once per app session
+    
+    
+    # --------------------------------------------------------------------------
+    # 2. INSTANT SELECTIZE CHOICES (User-driven updates)
+    # --------------------------------------------------------------------------
+    observeEvent(input$geo_level, {
+      # Wait until the initial visibility routine has finished setting defaults
+      req(rv$initialized) 
+      
+      current_choices <- setdiff(choices_list[[input$geo_level]], "Total")
+      
+      shinyWidgets::updateVirtualSelect(
+        session = session,
+        inputId = "selected_entities",
+        choices = current_choices
+      )
+    }, ignoreInit = TRUE) # CRITICAL: Do not fire on app load, only on user click
 
     # 1. Base palette definitions
     base_palette <- c(
@@ -378,6 +449,18 @@ sysCompServer <- function(id, ts_data, choices_list) {
       # ---------------------------------------------------------------------------
       y_breaks <- pretty(plot_df$y_val, n = 5)
       grid_df <- data.frame(y = y_breaks)
+      
+      # --- Determine Y scale dynamically ---
+      if (input$resid == "Residual") {
+        y_scale <- scale_y_continuous(
+          labels = scales::label_number(style_positive = "plus"),
+          expand = expansion(mult = c(0.1, 0.1))
+        )
+      } else {
+        y_scale <- scale_y_continuous(
+          expand = expansion(mult = c(0.1, 0.1))
+        )
+      }
 
       # Anchor points for repelled labels
       label_x_anchor <- max_date + lubridate::days(20)
@@ -480,10 +563,7 @@ sysCompServer <- function(id, ts_data, choices_list) {
           point.padding = 0.3
         ) +
         scale_colour_manual(values = active_palette()) +
-        scale_y_continuous(
-          # breaks = y_breaks # Ensure tick marks line up with grid segments
-          expand = expansion(mult = c(0.1, 0.1))
-        ) +
+        y_scale +  
         scale_x_date(
           breaks = unique(plot_df$Month_Date),
           labels = function(x) {

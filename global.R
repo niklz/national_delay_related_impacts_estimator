@@ -57,8 +57,8 @@ source("modules/mod_about.R")
 # Read data
 ae_impacts <- read_csv(
   "https://raw.githubusercontent.com/niklz/excess_impacts_national/refs/heads/main/data/ae_impacts.csv"
-) %>%
-  filter(!all(tot_ae_adm == 0), .by = org) 
+) %>% 
+  filter(!all(tot_ae_adm[period >= max(.$period, na.rm = TRUE) - months(11)] == 0), .by = org)
 
 # long data for time series
 ae_impacts_long <- prep_historical_data(ae_impacts)
@@ -158,7 +158,9 @@ table_data <- local({
   global_rate <- processed_data$`Number of DTA > 4 hours`[processed_data$Trust == "Total"] / pmax(1, processed_data$`Total admissions`[processed_data$Trust == "Total"])
   # global_rate <- processed_data[processed_data$Trust == "Total", ]$`Proportion DTA > 4 hours`
   processed_data$expected_dta <- processed_data$`Total admissions` * global_rate
-  processed_data$net_timely <- processed_data$expected_dta - processed_data$`Number of DTA > 4 hours`
+  processed_data$net_delay <- processed_data$`Number of DTA > 4 hours` - processed_data$expected_dta
+  
+  
   
 
   total_row <- processed_data %>% filter(Trust == "Total")
@@ -166,7 +168,7 @@ table_data <- local({
     filter(Trust != "Total") %>%
     arrange(desc(`Estimated deaths per thousand admissions`))
 
-  bind_rows(total_row, main_data)
+  bind_rows(total_row, main_data) 
 })
 
 table_data_3mo <- local({

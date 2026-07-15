@@ -62,7 +62,6 @@ time_series_plot <- function(data, plot_region, base = 11, wrap = 40) {
     ) %>%
     mutate(
       rate = excess_mort / tot_ae_adm,
-      # FIX: Purely vectorized instead of slow sapply loop
       denom = ifelse(is.na(rate) | rate == 0, 0, round((1 / rate) / 10) * 10),
       precise_denom = round(1 / rate),
       tooltip_text = paste0(
@@ -71,32 +70,49 @@ time_series_plot <- function(data, plot_region, base = 11, wrap = 40) {
         "Rate: ", per_k_labeller(rate, newline = FALSE)
       )
     )
-
+  
   label_data <- plot_data %>% filter(period == max(period))
-
-# Define date boundaries for bounded segment grid lines
-min_date <- min(plot_data$period, na.rm = TRUE)
-max_date <- max(plot_data$period, na.rm = TRUE)
-
-# 1. Pre-calculate horizontal breaks dynamically from your data
-y_vals <- plot_data$rate * 1000
-y_breaks <- pretty(y_vals, n = 5)
-grid_y_df <- data.frame(y = y_breaks)
-
-# 2. Extract date boundaries for bounding the grid lines
-min_date <- min(plot_data$period, na.rm = TRUE)
-max_date <- max(plot_data$period, na.rm = TRUE)
-
-# 3. Establish label anchor limits slightly past your max date
-label_x_anchor <- max_date + lubridate::days(1)
-label_x_max    <- max_date + lubridate::days(90)
-
-ts_plot <- ggplot(
+  
+  # Establish date boundaries and overall span
+  min_date <- min(plot_data$period, na.rm = TRUE)
+  max_date <- max(plot_data$period, na.rm = TRUE)
+  date_range_days <- as.numeric(max_date - min_date)
+  
+  # FIX 1: Dynamic Date Breaks & Label Formatter based on data span
+  if (date_range_days <= 370) {
+    # 1 year or less: Show every month
+    x_breaks <- seq(from = min_date, to = max_date, by = "1 month")
+    x_labels_fn <- function(x) ifelse(lubridate::month(x) == 1, format(x, "%b\n%Y"), format(x, "%b"))
+  } else if (date_range_days <= 3 * 365) {
+    # 1 to 3 years: Show every 3 months (quarterly)
+    x_breaks <- seq(from = min_date, to = max_date, by = "3 months")
+    x_labels_fn <- function(x) format(x, "%b\n%Y")
+  } else if (date_range_days <= 5 * 365) {
+    # 3 to 5 years: Show every 6 months
+    x_breaks <- seq(from = min_date, to = max_date, by = "6 months")
+    x_labels_fn <- function(x) format(x, "%b\n%Y")
+  } else {
+    # Over 5 years: Show every year
+    x_breaks <- seq(from = min_date, to = max_date, by = "1 year")
+    x_labels_fn <- function(x) format(x, "%Y")
+  }
+  
+  # Pre-calculate horizontal breaks
+  y_vals <- plot_data$rate * 1000
+  y_breaks <- pretty(y_vals, n = 5)
+  grid_y_df <- data.frame(y = y_breaks)
+  
+  # FIX 2: Establish label anchor limits PROPORTIONALLY to the date range
+  right_expand <- 0.25 # Matches the x-axis expansion on the right (25% of total width)
+  label_x_anchor <- max_date + lubridate::days(max(1, round(date_range_days * 0.01)))
+  label_x_max    <- max_date + lubridate::days(max(2, round(date_range_days * (right_expand - 0.01))))
+  
+  ts_plot <- ggplot(
     plot_data,
     aes(x = period, y = rate * 1000, col = parent_org, group = parent_org, data_id = parent_org)
   ) +
-  
-    # 1. CUSTOM BOUNDED HORIZONTAL GRID LINES (Stops cleanly at max_date)
+    
+    # CUSTOM BOUNDED HORIZONTAL GRID LINES
     geom_segment(
       data = grid_y_df,
       aes(x = min_date, xend = max_date, y = y, yend = y),
@@ -104,10 +120,10 @@ ts_plot <- ggplot(
       linewidth = 0.5,
       inherit.aes = FALSE
     ) +
-  
-    # 2. CUSTOM BOUNDED VERTICAL GRID LINES 
+    
+    # FIX 3: CUSTOM VERTICAL GRID LINES (Only drawn at visible breaks now!)
     geom_segment(
-      data = data.frame(x = unique(plot_data$period)),
+      data = data.frame(x = x_breaks), 
       aes(x = x, xend = x, y = -Inf, yend = Inf),
       color = "#ced4da",
       linewidth = 0.5,
@@ -119,7 +135,7 @@ ts_plot <- ggplot(
     geom_line_interactive(linewidth = 1.2) +
     geom_point_interactive(aes(tooltip = tooltip_text), size = 2.5, hover_nearest = TRUE) +
     
-    # 3. INTERACTIVE REPEL LABELS (Strictly stacked vertically to the right)
+    # INTERACTIVE REPEL LABELS (Limits scale fluidly with range now!)
     geom_text_repel_interactive(
       data = label_data,
       aes(
@@ -131,12 +147,12 @@ ts_plot <- ggplot(
       ),
       fontface = "bold",
       size = base * 0.85 / 2.83464,
-      direction = "y",                      # Force only vertical repulsion
-      hjust = 0,                            # Left-align the stacked text
-      xlim = c(label_x_anchor, label_x_max), # Restrict text boxes to this outer margin zone
+      direction = "y",                      
+      hjust = 0,                            
+      xlim = c(label_x_anchor, label_x_max), 
       force = 3,
       force_pull = 0.2,
-      max.overlaps = Inf,                   # Never drop labels that clash at 0
+      max.overlaps = Inf,                   
       lineheight = 0.9,
       segment.size = 0.5,
       segment.alpha = 0.5,
@@ -145,13 +161,14 @@ ts_plot <- ggplot(
       point.padding = 0.3
     ) +
     
+    # Applied Dynamic Breaks and Labels
     scale_x_date(
-      breaks = unique(plot_data$period),    # Keeps ticks perfectly matched to data months
-      expand = expansion(mult = c(0.02, 0.25)), 
-      labels = function(x) ifelse(lubridate::month(x) == 1, format(x, "%b\n%Y"), format(x, "%b"))
+      breaks = x_breaks,    
+      expand = expansion(mult = c(0.02, right_expand)),  
+      labels = x_labels_fn
     ) +
     scale_y_continuous(
-      breaks = y_breaks,                    # Forces the axis ticks to align with your custom lines
+      breaks = y_breaks,                    
       labels = \(x) str_c(x)
     ) +
     scale_color_manual(values = c(
@@ -172,15 +189,15 @@ ts_plot <- ggplot(
       plot.title = element_text(hjust = 0.5, vjust = 5),
       plot.margin = margin(8, 5, 5, 5), 
       
-      # 4. SUPPRESS ALL BUILT-IN GRID LINES
+      # Suppress built-in grids
       panel.grid.major.x = element_blank(),
       panel.grid.minor.x = element_blank(),
       panel.grid.major.y = element_blank(),
       panel.grid.minor.y = element_blank()
     )
-
-ts_plot +
-  inset_element(plot_region, on_top = FALSE, left = -0.05, bottom = 0, right = 0.9, top = 1)
+  
+  ts_plot +
+    inset_element(plot_region, on_top = FALSE, left = -0.05, bottom = 0, right = 0.9, top = 1)
 }
 
 

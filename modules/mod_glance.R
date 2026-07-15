@@ -22,8 +22,7 @@ glanceUI <- function(id,
     
     # Custom CSS to transform folder tabs into modern, sleek underline indicators
     tags$style(
-      HTML(
-        "
+      HTML("
         /* Keep only the styling for the header stickiness */
         .my-sticky-table .rt-thead {
           position: sticky !important;
@@ -40,40 +39,31 @@ glanceUI <- function(id,
         .card-header .nav-tabs .nav-link:hover { color: #003087 !important; }
         .card-header .nav-tabs .nav-link.active { color: #003087 !important; }
         .card-header .nav-tabs .nav-link.active::after { content: ''; position: absolute; bottom: 0; left: 0; right: 0; height: 3px; background-color: #003087; border-radius: 3px 3px 0 0; }
-
-           .content-card-body:has(.shiny-spinner) {
-  min-height: 200px;
-  max-height: 300px; /* Reduces the height of the empty card while loading */
-}
-
-           ")
-    ), card(
-      fill = FALSE,
-      style = "background-color: #F4F6F9; box-shadow: none;",
-      card_body(
-        fill = FALSE,
-        style = "padding: 0.75rem 1rem;",
-        # Snug padding
+      ")
+    ),
+    card(
+      fill = FALSE, style = "background-color: #F4F6F9; box-shadow: none;", card_body(
+        fill = FALSE, style = "padding: 0.75rem 1rem;", # Snug padding
         
         tags$p(
-          style = "margin: 0; font-size: 16px; color: #334155; line-height: 1.5;", "This section presents the latest ",
-          tags$strong(format(report_date, "%B %Y")), " data for acute emergency admissions via type-1 A&E departments, detailing both total volumes and the proportion of patients waiting over 4 hours for admission. Beyond raw data, we estimate the clinical impact of these delays using ", tags$strong("Delay-Related Deaths"),
-          ", expressed as both a monthly count and a ", tags$strong("rate per 1,000 admissions"),
-          tags$sup("*"), ", with the ",
-          tags$strong("3-month trend"),
-          tags$sup("†"), " of the Delay-Related Death rate modeled via regression on seasonally adjusted data. Finally, we assess throughput performance relative to national benchmarks using ", tags$strong("Additional Timely Admissions"),
-          tags$sup("§"), "; the net number of patients admitted within 4 hours compared to what would be expected under average national performance, where positive values indicate delays prevented and negative values indicate excess delays."
+          style = "margin: 0; font-size: 16px; color: #334155; line-height: 1.5;",
+          "This section presents the latest ", tags$strong(format(report_date, "%B %Y")), 
+          " data for acute emergency admissions via type-1 A&E departments, detailing both total volumes and the proportion of patients waiting over 4 hours for admission. Beyond raw data, we estimate the clinical impact of these delays using ", 
+          tags$strong("Delay-Related Deaths"), ", expressed as both a monthly count and a ", 
+          tags$strong("rate per 1,000 admissions"), tags$sup("*"), 
+          ", with the ", tags$strong("3-month trend"), tags$sup("†"), 
+          " of the Delay-Related Death rate modeled via regression on seasonally adjusted data. Finally, we assess throughput performance relative to national benchmarks using ", 
+          tags$strong("Additional Timely Admissions"), tags$sup("§"), 
+          "; the net number of patients admitted within 4 hours compared to what would be expected under average national performance, where positive values indicate delays prevented and negative values indicate excess delays."
         )
       )
-    ),
-    # ==========================================
+    ), # ==========================================
     # SINGLE CARD LAYOUT WITH SLEEK HOVER TABS
     card(
-      full_screen = TRUE,
-      fill = FALSE,
-      card_body(
+      full_screen = TRUE, fill = FALSE, card_body(
         class = "content-card-body", div(
           class = "content-table-scroll",
+          style = "min-height: calc(100vh - 295px); display: flex; flex-direction: column; justify-content: center;",
           withSpinner(
             reactableOutput(ns("overview_table")),
             type = SPINNER_TYPE,

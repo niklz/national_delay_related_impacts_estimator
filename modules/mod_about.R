@@ -88,7 +88,7 @@ aboutUI <- function(id, title_1, title_2, title_3) {
       ),
       tags$p(
         style = "font-size: 1.1rem; line-height: 1.6; margin-bottom: 20px;",
-        "A tabular overview of the raw A&E admissions and wait-times data across England for the latest month, and a 3-month performance report on admissions times vs the National average. Includes an ", tags$strong("STL (Seasonal and Trend decomposition using LOESS)"), " model tracking 3-month trajectories to isolate improving or deteriorating Providers."
+        "A tabular overview of A&E admission volumes and delays data across England for the latest month. Provider-level admission throughput performance is displayed by computing excess delays versus the number expected given the national delay rate. The total DRD and DRD rate per 1,000 admissions is shown, highlighting the clinical impact of A&E performace. The trend of the DRD rate is displayed, modelled using an ", tags$strong("STL (Seasonal and Trend decomposition using LOESS)"), " model to deseasonalise the data and a further regression model to quantify improving or deteriorating Providers."
       ),
       tags$h5(
         title_2, # Replace with actual variable/text if needed

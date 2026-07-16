@@ -56,15 +56,15 @@ glanceUI <- function(id,
           " data for acute emergency admissions via type-1 A&E departments, detailing both total volumes and the proportion of patients waiting over 4 hours for admission since a decision to admit (DTA) is made. Following this, we outline admission throughput performance relative to national benchmarks using ",
           tags$strong("Additional Delays"),
           tags$sup("§"),
-          "; the net number of patients delayed beyond 4 hours compared to what would be expected under average national performance, where positive values indicate excess delays and negative values indicate delays prevented. Beyond operational throughput, we estimate the clinical impact of these wait times using ",
+          "; the net number of patients delayed beyond 4 hours compared to what would be expected under average national performance, where positive values indicate excess delays and negative values indicate delays prevented. Beyond operational metrics, we estimate the clinical impact of these wait times. ",
           tags$strong("Delay-Related Deaths"),
-          ", expressed as both a monthly count and a ",
+          ", representing the statistical excess in mortality linked to boarding over 4-hours in A&E, are presented as both a monthly count and a ",
           tags$strong("rate per 1,000 admissions"),
           tags$sup("*"),
           ". Finally, we report the ",
           tags$strong("3-month trend"),
           tags$sup("†"),
-          " of this Delay-Related Death rate, modelled using regression on seasonally adjusted data."
+          " of the Delay-Related Death rate, modelled using regression on seasonally adjusted data."
         )
       )
     ),
@@ -75,6 +75,7 @@ glanceUI <- function(id,
       fill = TRUE,
       card_body(
         fill = TRUE,
+        class = "pt-5",
         padding = "1.25rem", # restored framing padding for a sleek look!
         withSpinner(
           reactableOutput(ns("overview_table"), height = "100%"), 
@@ -201,7 +202,7 @@ glanceServer <- function(id) {
               lineHeight = "1.2",
               paddingBottom = "4px"
             ),
-            cell = reactable_rate_bar_formatter(
+            cell = reactable_rate_gradient_bar_formatter(
               max_val = max_drd_rate,
               df = display_df,
               drd_col = "Estimated Delay-Related Deaths"

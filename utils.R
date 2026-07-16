@@ -665,6 +665,68 @@ reactable_bar_formatter <- function(max_val, df, column_name = "Trust", color = 
   }
 }
 
+#' Create a reusable standard numeric bar formatter for reactable cards with gradient shading
+#' Migrated to use safe dataframe contextual matching for robust rendering inside modules.
+#' 
+#' @param max_val The maximum value used to scale the width of the background bar.
+#' @param df The dataframe context being evaluated (resolves Shiny module scoping issues).
+#' @param column_name The column to check for identifying row roles. Defaults to "Trust".
+#' @param colors A vector of hex codes representing the gradient palette.
+#' @param track_color The hex code for the empty background track color.
+reactable_gradient_bar_formatter <- function(max_val, df, column_name = "Trust", 
+                                             colors = c("#e8cec9", "#ddaca3", "#cf8a7e", "#bf685b", "#ad453a", "#991b1b"), 
+                                             track_color = "#f1f5f9") {
+  
+  # Create a color mapping function based on the provided palette (0 to 100 range)
+  color_picker <- scales::col_numeric(palette = colors, domain = c(0, 100))
+  
+  function(value, index) {
+    
+    # Handle NA and NaN cleanly
+    if (is.na(value) || is.nan(value)) {
+      return("-") 
+    }
+    
+    # Evaluate row lookups based on the passed df context
+    is_total_row <- df[[column_name]][index] == "Total"
+    
+    if (is_total_row) {
+      return(
+        tags$div(
+          style = list(
+            color = "#1e293b",
+            fontWeight = "bold",
+            padding = "2px 4px",
+            width = "100%",
+            textAlign = "center"
+          ),
+          scales::comma(value, accuracy = 1)
+        )
+      )
+    }
+    
+    # --- Standard Row Rendering (With Gradient Progress Bar) ---
+    pct <- min(round((abs(value) / max_val) * 100), 100)
+    
+    # Dynamically pick the color based on the current percentage
+    dynamic_color <- color_picker(pct)
+    
+    tags$div(
+      style = list(
+        # The gradient hard-stops at 'pct' to act as a progress bar, using the dynamic color
+        background = sprintf("linear-gradient(90deg, %s %d%%, %s %d%%)", dynamic_color, pct, track_color, pct),
+        color = "#1e293b",
+        fontWeight = 500,
+        borderRadius = "4px",
+        padding = "2px 4px",
+        width = "100%",
+        textAlign = "center"
+      ),
+      scales::comma(value, accuracy = 1)
+    )
+  }
+}
+
 #' Create a bullet-style percent bar formatter with dynamic divergent coloring
 #'
 #' @param max_val Maximum value in the domain (used to scale bar width 0-100%).
@@ -850,6 +912,118 @@ reactable_rate_bar_formatter <- function(
         color = "#1e293b"
       ),
       display_text
+    )
+  }
+}
+
+
+#' Bar formatter that preserves custom text formatting (Rate + Total count) with gradient shading
+#' Uses text-background clipping for flawless, glitch-free grayscale contrast across the bar boundary.
+#'
+#' @param max_val Maximum value used to scale the background bar width.
+#' @param df The dataframe context being evaluated.
+#' @param column_name The column used to check row roles ("Trust").
+#' @param drd_col The column name containing raw delay-related death totals.
+#' @param colors A vector of hex codes representing the gradient palette.
+#' @param track_color The hex code for the empty background track color.
+reactable_rate_gradient_bar_formatter <- function(
+    max_val,
+    df,
+    column_name = "Trust",
+    drd_col = "Estimated Delay-Related Deaths",
+    colors = c("#e8cec9", "#ddaca3", "#cf8a7e", "#bf685b", "#ad453a", "#991b1b"),
+    track_color = "#f8fafc"
+) {
+  
+  # Create a color mapping function based on the provided palette (0 to 100 range)
+  color_picker <- scales::col_numeric(palette = colors, domain = c(0, 100))
+  
+  function(value, index) {
+    # 1. NA/NaN handling
+    if (is.na(value) || is.nan(value)) return("-")
+    
+    is_total <- df[[column_name]][index] == "Total"
+    drd_value <- df[[drd_col]][index]
+    
+    # 2. Replicate text string formatting logic
+    display_text <- if (is.na(drd_value)) {
+      as.character(value)
+    } else {
+      paste0(sprintf("%.1f", value), " (", scales::comma(round(drd_value)), ")")
+    }
+    
+    # Do not render background bar for Total row
+    if (is_total) {
+      return(
+        tags$div(
+          style = list(
+            fontWeight = "bold",
+            padding = "2px 6px",
+            textAlign = "center",
+            color = "#1e293b"
+          ),
+          display_text
+        )
+      )
+    }
+    
+    # 3. Calculate percentage width for the bar
+    bar_pct <- if (!is.na(max_val) && max_val > 0) {
+      min(100, max(0, (value / max_val) * 100))
+    } else {
+      0
+    }
+    
+    # Dynamically pick the color shade based on the current percentage
+    dynamic_bar_color <- color_picker(bar_pct)
+    
+    # 4. Render separated layers using Background-Clip
+    tags$div(
+      style = list(
+        position = "relative",
+        background = track_color,
+        borderRadius = "4px",
+        width = "100%",
+        height = "24px", 
+        overflow = "hidden"
+      ),
+      
+      # LAYER 1: The background progress bar
+      tags$div(
+        style = list(
+          position = "absolute",
+          top = 0, left = 0, bottom = 0,
+          width = sprintf("%.1f%%", bar_pct),
+          background = dynamic_bar_color,
+          zIndex = 1
+        )
+      ),
+      
+      # LAYER 2: Text layer with background gradient mapped exactly to the bar width
+      tags$div(
+        style = list(
+          position = "absolute",
+          top = 0, left = 0, right = 0, bottom = 0, # Fills entire cell
+          display = "flex",
+          alignItems = "center",
+          justifyContent = "center",
+          zIndex = 2,
+          fontWeight = "600",
+          
+          # Creates a background gradient that matches the bar split EXACTLY (White over the bar, Charcoal over the track)
+          background = sprintf("linear-gradient(90deg, #ffffff %.1f%%, #1e293b %.1f%%)", bar_pct, bar_pct),
+          
+          # Clips that background gradient exclusively to the shape of the text characters
+          backgroundClip = "text",
+          WebkitBackgroundClip = "text",
+          
+          # Makes the actual text transparent so the gradient shows through
+          color = "transparent",
+          WebkitTextFillColor = "transparent",
+          pointerEvents = "none"
+        ),
+        display_text
+      )
     )
   }
 }

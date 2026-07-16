@@ -22,7 +22,7 @@ sysCompUI <- function(id, SPINNER_TYPE, title) {
         tags$p(
           style = "margin: 0; font-size: 16px; color: #334155; line-height: 1.5;",
           "This section displays the estimated",
-          tags$strong("Delay-Related Death rate per 1,000 emergency admissions via type-1 A&E departments(*)"),
+          tags$strong("Delay-Related Death rate per 1,000 emergency admissions via type-1 A&E departments", tags$sup("*")),
           " as a time-series chart. This chart can be used to compare any Region/ICB/Provider to the National baseline level via the selectors on the left.",
           "Delays in A&E are shown to increase ",
           tags$strong("acute length of stay"),
@@ -99,24 +99,24 @@ sysCompUI <- function(id, SPINNER_TYPE, title) {
       # ==========================================
       card(
         card_body(
+          # Force full height, flex layout, and remove padding variations
           style = "padding: 0.5rem; display: flex; flex-direction: column; height: 100%; overflow: hidden;",
           
-          tags$style(HTML(
-            "
-      /* Constrain girafe widget to fill flex space without overflowing */
-      .total-container {
+          tags$style(HTML("
+      .total-container, .bed-container {
         flex: 1 1 auto;
-        min-height: 0; /* Critical for flex child shrink/grow calculations */
+        min-height: 0;
         width: 100%;
         overflow: hidden;
       }
       .total-container .html-widget.girafe, 
-      .total-container .html-widget.girafe svg { 
+      .total-container .html-widget.girafe svg,
+      .bed-container .html-widget.girafe, 
+      .bed-container .html-widget.girafe svg { 
         height: 100% !important; 
         max-height: 100% !important;
         width: 100% !important;
       }
-      /* Compact radio group styling */
       .toggle-container {
         flex: 0 0 auto;
         padding-top: 0.25rem;
@@ -125,21 +125,13 @@ sysCompUI <- function(id, SPINNER_TYPE, title) {
       .toggle-container .awesome-radio {
         margin-bottom: 0 !important;
       }
-    "
-          )),
+    ")),
           
-          # Pinned Top Row: Takes up remaining flex height
           div(
             class = "total-container",
             withSpinner(
-              girafeOutput(
-                ns("drd_plot"),
-                width = "100%",
-                height = "100%"
-              ),
-              type = SPINNER_TYPE,
-              color = "#003087",
-              size = 0.7
+              girafeOutput(ns("drd_plot"), width = "100%", height = "100%"),
+              type = SPINNER_TYPE, color = "#003087", size = 0.7
             )
           ),
           
@@ -163,15 +155,13 @@ sysCompUI <- function(id, SPINNER_TYPE, title) {
       # ==========================================
       card(
         card_body(
-          style = "padding: 0.5rem; display: flex; flex-direction: column;",
+          # Match Card 2's styling exactly
+          style = "padding: 0.5rem; display: flex; flex-direction: column; height: 100%; overflow: hidden;",
           div(
             class = "bed-container",
-            style = "flex: 1; min-height: 0; width: 100%;",
             withSpinner(
               girafeOutput(ns("bed_plot"), width = "100%", height = "100%"),
-              type = SPINNER_TYPE,
-              color = "#003087",
-              size = 0.7
+              type = SPINNER_TYPE, color = "#003087", size = 0.7
             )
           )
         )
@@ -339,23 +329,28 @@ sysCompServer <- function(id, ts_data, choices_list) {
         axis.ticks = element_line(color = "grey91", size = .5),
         axis.ticks.length.x = unit(1.3, "lines"),
         axis.ticks.length.y = unit(.7, "lines"),
-        plot.margin = margin(10, 10, 10, 10),
+        
+        # FIX: Use aligned_margin here instead of margin(10, 10, 10, 10)
+        plot.margin = aligned_margin, 
+        
         panel.grid.major.y = element_blank(),
         panel.grid.minor = element_blank(),
         panel.grid.major.x = element_line(color = "grey91", size = 0.5),
+        
+        # FIX: Remove heavy vjust. Use margin bottom to push the chart down instead.
         plot.title = element_text(
           color = "grey10",
           size = 18,
           face = "bold",
-          margin = margin(t = 15),
           hjust = 0.5,
-          vjust = 5
+          vjust = 0.5,
+          margin = margin(t = 5, b = 15) 
         ),
         plot.subtitle = element_markdown(
           color = "grey30",
           size = 16,
           lineheight = 1.35,
-          margin = margin(t = 15, b = 40)
+          margin = margin(t = 5, b = 20)
         ),
         plot.title.position = "plot",
         plot.caption.position = "plot",
@@ -465,7 +460,6 @@ sysCompServer <- function(id, ts_data, choices_list) {
       # Anchor points for repelled labels
       label_x_anchor <- max_date + lubridate::days(20)
       label_x_max <- max_date + lubridate::days(100)
-
       # --- GENERATE PLOT OBJ ---
       drd_plot <- ggplot(
         plot_df,
@@ -530,8 +524,12 @@ sysCompServer <- function(id, ts_data, choices_list) {
               "Month: ",
               format(Month_Date, "%B %Y"),
               "<br/>",
-              ifelse(input$resid == "Residual", "Difference: ", "Rate: "),
-              y_val
+              ifelse(input$resid == "Residual", "Difference: ", "DRD Rate*: "),
+              y_val,
+              "<br/>",
+              "Total Admissions: ", 
+              scales::comma(`Total Admissions`)
+              
             )
           ),
           size = 3.5
@@ -749,13 +747,17 @@ sysCompServer <- function(id, ts_data, choices_list) {
         theme_minimal(base_family = "open_sans", base_size = b_s) +
         theme(
           plot.margin = aligned_margin,
+          
+          # FIX: Match the exact title positioning as the first chart
           plot.title = element_text(
             color = "grey10",
             size = 18,
-            margin = margin(t = 15),
+            face = "bold",
             hjust = 0.5,
-            vjust = 5
+            vjust = 0.5,
+            margin = margin(t = 5, b = 15)
           ),
+          plot.title.position = "plot", # Ensure alignment anchors to full widget canvas
           axis.text.y = element_blank(),
           axis.text.x = element_text(face = "bold", size = rel(1.15)),
           axis.title = element_blank(),

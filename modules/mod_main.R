@@ -20,7 +20,7 @@ dashboardUI <- function(id, min_date, max_date, SPINNER_TYPE, title) {
           "This section displays the ",
           tags$strong("Delay-Related Death"),
           tags$strong(
-            " rate per 1,000 emergency admissions via type-1 A&E departments(*)"
+            " rate per 1,000 emergency admissions via type-1 A&E departments", tags$sup("*")
           ),
           " at 3 operational levels: a ",
           tags$strong("Regional"),

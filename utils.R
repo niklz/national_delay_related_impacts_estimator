@@ -918,7 +918,6 @@ reactable_rate_bar_formatter <- function(
 
 
 #' Bar formatter that preserves custom text formatting (Rate + Total count) with gradient shading
-#' Uses text-background clipping for flawless, glitch-free grayscale contrast across the bar boundary.
 #'
 #' @param max_val Maximum value used to scale the background bar width.
 #' @param df The dataframe context being evaluated.
@@ -931,7 +930,7 @@ reactable_rate_gradient_bar_formatter <- function(
     df,
     column_name = "Trust",
     drd_col = "Estimated Delay-Related Deaths",
-    colors = c("#e8cec9", "#ddaca3", "#cf8a7e", "#bf685b", "#ad453a", "#991b1b"),
+    colors = c("#e8cec9", "#ddaca3", "#cf8a7e", "#bf685b"),
     track_color = "#f8fafc"
 ) {
   
@@ -959,8 +958,7 @@ reactable_rate_gradient_bar_formatter <- function(
           style = list(
             fontWeight = "bold",
             padding = "2px 6px",
-            textAlign = "center",
-            color = "#1e293b"
+            textAlign = "center"
           ),
           display_text
         )
@@ -977,53 +975,19 @@ reactable_rate_gradient_bar_formatter <- function(
     # Dynamically pick the color shade based on the current percentage
     dynamic_bar_color <- color_picker(bar_pct)
     
-    # 4. Render separated layers using Background-Clip
+    # 4. Render bar with text overlay and dynamic gradient color
     tags$div(
       style = list(
         position = "relative",
-        background = track_color,
+        background = sprintf("linear-gradient(90deg, %s %.1f%%, %s %.1f%%)", dynamic_bar_color, bar_pct, track_color, bar_pct),
         borderRadius = "4px",
+        padding = "2px 6px",
         width = "100%",
-        height = "24px", 
-        overflow = "hidden"
+        textAlign = "center",
+        fontWeight = "normal",
+        color = "#1e293b"
       ),
-      
-      # LAYER 1: The background progress bar
-      tags$div(
-        style = list(
-          position = "absolute",
-          top = 0, left = 0, bottom = 0,
-          width = sprintf("%.1f%%", bar_pct),
-          background = dynamic_bar_color,
-          zIndex = 1
-        )
-      ),
-      
-      # LAYER 2: Text layer with background gradient mapped exactly to the bar width
-      tags$div(
-        style = list(
-          position = "absolute",
-          top = 0, left = 0, right = 0, bottom = 0, # Fills entire cell
-          display = "flex",
-          alignItems = "center",
-          justifyContent = "center",
-          zIndex = 2,
-          fontWeight = "600",
-          
-          # Creates a background gradient that matches the bar split EXACTLY (White over the bar, Charcoal over the track)
-          background = sprintf("linear-gradient(90deg, #ffffff %.1f%%, #1e293b %.1f%%)", bar_pct, bar_pct),
-          
-          # Clips that background gradient exclusively to the shape of the text characters
-          backgroundClip = "text",
-          WebkitBackgroundClip = "text",
-          
-          # Makes the actual text transparent so the gradient shows through
-          color = "transparent",
-          WebkitTextFillColor = "transparent",
-          pointerEvents = "none"
-        ),
-        display_text
-      )
+      display_text
     )
   }
 }

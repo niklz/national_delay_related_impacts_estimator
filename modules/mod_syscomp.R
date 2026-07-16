@@ -524,7 +524,7 @@ sysCompServer <- function(id, ts_data, choices_list) {
               "Month: ",
               format(Month_Date, "%B %Y"),
               "<br/>",
-              ifelse(input$resid == "Residual", "Difference: ", "DRD Rate*: "),
+              ifelse(input$resid == "Residual", "DRD Rate* difference to national: ", "DRD Rate*: "),
               y_val,
               "<br/>",
               "Total Admissions: ", 

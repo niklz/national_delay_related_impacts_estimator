@@ -45,6 +45,9 @@ font_add_google("Open Sans", "open_sans")
 showtext_auto()
 theme_set(theme_minimal(base_family = "open_sans"))
 
+# ggiraph tooltip
+tooltip_css <- "background-color:white;color:black;padding:8px 12px;border-radius:4px;font-family:Inter,sans-serif;font-size:1rem;box-shadow:0 2px 8px rgba(0,0,0,0.15);border:1px solid #e9ecef;"
+
 
 # Utils
 source("utils.R")

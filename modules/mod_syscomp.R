@@ -525,7 +525,7 @@ sysCompServer <- function(id, ts_data, choices_list) {
               format(Month_Date, "%B %Y"),
               "<br/>",
               ifelse(input$resid == "Residual", "DRD Rate* difference to national: ", "DRD Rate*: "),
-              y_val,
+              per_k_labeller(y_val/1000, newline = FALSE),
               "<br/>",
               "Total Admissions: ", 
               scales::comma(`Total Admissions`)
@@ -594,12 +594,9 @@ sysCompServer <- function(id, ts_data, choices_list) {
         width_svg = 12.0,
         height_svg = 10.0,
         options = list(
-          opts_tooltip(
-            css = "background-color: #1e293b; color: #ffffff; padding: 6px; font-family: sans-serif;",
-            opacity = 0.95
-          ),
           opts_hover(css = "opacity:1.0; stroke-width:3px;"),
           opts_hover_inv(css = "opacity:0.1;"),
+          opts_tooltip(css = tooltip_css),
           opts_toolbar(
             hidden = c(
               'lasso_select',
@@ -771,10 +768,7 @@ sysCompServer <- function(id, ts_data, choices_list) {
         width_svg = 12.0,
         height_svg = 10,
         options = list(
-          opts_tooltip(
-            css = "background-color: #1e293b; color: #ffffff; padding: 6px; font-family: sans-serif;",
-            opacity = 0.95
-          ),
+          opts_tooltip(css = tooltip_css),
           opts_hover(css = "fill: #93c5fd; cursor: pointer;"),
           opts_toolbar(
             hidden = c(

@@ -213,7 +213,6 @@ dashboardServer <- function(id, max_date) {
       once = TRUE
     )
 
-    tooltip_css <- "background-color:white;color:black;padding:8px 12px;border-radius:4px;font-family:Inter,sans-serif;font-size:1rem;box-shadow:0 2px 8px rgba(0,0,0,0.15);border:1px solid #e9ecef;"
 
     target_month_cluster <- reactive({
       if (!is.null(input$cluster_date)) {

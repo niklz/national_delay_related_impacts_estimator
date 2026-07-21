@@ -211,7 +211,7 @@ glanceServer <- function(id) {
           
           Trend = colDef(
             header = function(value)
-              tags$span("Trend", tags$sup("†")),
+              tags$span("Trend", tags$sup("†"), " of DRD Rate*"),
             minWidth = 100,
             headerStyle = list(
               whiteSpace = "normal",

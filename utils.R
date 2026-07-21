@@ -67,7 +67,7 @@ time_series_plot <- function(data, plot_region, base = 11, wrap = 40) {
       tooltip_text = paste0(
         parent_org, ", ", format(period, "%Y %B"), "\n",
         scales::comma(round(excess_mort)), " delay-related deaths\n",
-        "Rate: ", per_k_labeller(rate, newline = FALSE)
+        "DRD Rate*: ", per_k_labeller(rate, newline = FALSE)
       )
     )
   
@@ -245,7 +245,7 @@ funnel_plot <- function(
       tooltip = paste0(
         org, ", ", format(period, "%Y %B"), "\n",
         scales::comma(round(excess_mort)), " delay-related deaths\n",
-        "Rate: ", per_k_labeller(rate, newline = FALSE)
+        "DRD Rate*: ", per_k_labeller(rate, newline = FALSE)
       )
     )
 
@@ -387,7 +387,7 @@ choropleth_plot <- function(data, shp, base = 11, wrap = 40) {
         "\n",
         scales::comma(round(excess_mort)),
         " delay-related deaths",
-        "\nRate: ", per_k_labeller(rate, newline = FALSE)
+        "\nDRD Rate*: ", per_k_labeller(rate, newline = FALSE)
       )
     )
 
@@ -736,6 +736,7 @@ reactable_gradient_bar_formatter <- function(max_val, df, column_name = "Trust",
 reactable_divergent_bullet_formatter <- function(
     max_val,
     df,
+    benchmark_df = df, # <-- Added: dataset used to look up the benchmark
     column_name = "Trust",
     value_col = "Proportion DTA > 4 hours"
 ) {
@@ -743,15 +744,15 @@ reactable_divergent_bullet_formatter <- function(
   # Define your custom 13-step divergent hex palette
   divergent_colors <- c(
     "#166534", "#417b51", "#64926e", "#86a98d", "#a9c1ad", "#cdd9cf", # Green side
-    "#f1f1f1",                                                      # Neutral (Total/National Line)
+    "#f1f1f1",                                                       # Neutral (Total/National Line)
     "#e8cec9", "#ddaca3", "#cf8a7e", "#bf685b", "#ad453a", "#991b1b"  # Red side
   )
   
   # Create a continuous color interpolation function (0 = Deep Green, 0.5 = Neutral, 1 = Deep Red)
   color_ramp <- colorRampPalette(divergent_colors)
   
-  # Fetch national benchmark
-  total_row <- df[df[[column_name]] == "Total", ]
+  # Fetch national benchmark from benchmark_df (not df)
+  total_row <- benchmark_df[benchmark_df[[column_name]] == "Total", ]
   global_val <- if (nrow(total_row) > 0) total_row[[value_col]][1] else NA
   
   # Set max scale limit
@@ -822,7 +823,7 @@ reactable_divergent_bullet_formatter <- function(
             "position: absolute; left: %s%%; top: -16px; transform: translateX(-50%%); font-size: 12px; font-weight: 700; color: #1e3a8a; z-index: 5; white-space: nowrap;",
             dot_pos
           ),
-          if (is_total) sprintf("National Average: %.1f%%",global_pct_raw) else sprintf("%.0f%%", est_pct_raw)
+          if (is_total) sprintf("National Average: %.1f%%", global_pct_raw) else sprintf("%.0f%%", est_pct_raw)
         ),
         
         # 5. National Tick Line

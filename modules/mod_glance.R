@@ -38,6 +38,20 @@ glanceUI <- function(id,
         .card-header .nav-tabs .nav-link:hover { color: #003087 !important; }
         .card-header .nav-tabs .nav-link.active { color: #003087 !important; }
         .card-header .nav-tabs .nav-link.active::after { content: ''; position: absolute; bottom: 0; left: 0; right: 0; height: 3px; background-color: #003087; border-radius: 3px 3px 0 0; }
+        
+        /* Make the reactable footer sticky at the bottom */
+        .my-sticky-table .rt-tfoot {
+          position: sticky !important;
+          bottom: 0 !important;
+          z-index: 10 !important;
+          background-color: #e2e8f0 !important;
+          box-shadow: 0 -2px 4px -1px rgba(0, 0, 0, 0.1) !important;
+        }
+        
+        /* Add a clean border to separate it from scrolling data */
+        .my-sticky-table .rt-tfoot .rt-td {
+          border-top: 2px solid #cbd5e1 !important;
+        }
         "
       )
     ),
@@ -93,9 +107,6 @@ glanceUI <- function(id,
 # ==========================================
 glanceServer <- function(id) {
   moduleServer(id, function(input, output, session) {
-    # ==========================================================================
-    # OVERVIEW TABLE (Reactable Implementation)
-    # ==========================================================================
     output$overview_table <- renderReactable({
       req(table_data)
       
@@ -110,55 +121,35 @@ glanceServer <- function(id) {
         `Trend`
       )
       
+      # 1. Separate the data and find the Total row index
       valid_rows <- display_df %>% filter(Trust != "Total")
+      total_idx <- which(display_df$Trust == "Total")[1]
+      
       max_admissions <- max(valid_rows$`Total admissions`, na.rm = TRUE)
-      max_drd_rate <- max(valid_rows$`Estimated deaths per thousand admissions`,
-                          na.rm = TRUE)
+      max_drd_rate <- max(valid_rows$`Estimated deaths per thousand admissions`, na.rm = TRUE)
       
       clean_pcts <- valid_rows$`Proportion DTA > 4 hours`
-      clean_pcts <- clean_pcts[!is.na(clean_pcts) &
-                                 !is.nan(clean_pcts)]
+      clean_pcts <- clean_pcts[!is.na(clean_pcts) & !is.nan(clean_pcts)]
       max_pct <- max(abs(clean_pcts), na.rm = TRUE)
       
+      # 2. Render reactable using ONLY valid_rows
       reactable(
-        display_df,
+        valid_rows,
         class = "my-sticky-table",
         pagination = FALSE,
         filterable = TRUE,
         highlight = TRUE,
         fullWidth = TRUE,
-        height = "100%", # Triggers native fixed-headers scrolling
+        height = "100%",
         
+        # 3. Simplify colDef (We no longer need the custom JS filter bypass!)
         defaultColDef = colDef(
-          align = "center",
-          filterMethod = JS(
-            "function(rows, columnId, filterValue) {
-              return rows.filter(function(row) {
-                // Always keep the Total row visible
-                if (row.values['Trust'] === 'Total') {
-                  return true;
-                }
-                // Perform standard text filtering for all other rows
-                const val = row.values[columnId];
-                if (val === null || val === undefined) {
-                  return false;
-                }
-                return String(val).toLowerCase().includes(String(filterValue).toLowerCase());
-              });
-            }"
-          )
+          align = "center"
         ),
         
         rowStyle = function(index) {
-          if (display_df$Trust[index] == "Total") {
-            return(list(
-              fontWeight = "bold",
-              background = "#e2e8f0"
-            ))
-          }
-          if (index %% 2 == 0) {
-            return(list(background = "#f8fafc"))
-          }
+          # Simplified since the Total row is no longer in the body
+          if (index %% 2 == 0) return(list(background = "#f8fafc"))
           return(list(background = "#ffffff"))
         },
         
@@ -166,29 +157,41 @@ glanceServer <- function(id) {
           Trust = colDef(
             name = "Provider",
             align = "left",
-            minWidth = 200
+            minWidth = 200,
+            footer = tags$strong("Total")
           ),
           
           `Total admissions` = colDef(
             name = "Total admissions",
             minWidth = 100,
-            cell = reactable_bar_formatter(max_admissions, df = display_df)
+            # Note we pass 'valid_rows' for the cells
+            cell = reactable_bar_formatter(max_admissions, df = valid_rows),
+            # And 'display_df' for the footer execution
+            footer = function() {
+              fmt <- reactable_bar_formatter(max_admissions, df = display_df)
+              fmt(display_df$`Total admissions`[total_idx], total_idx)
+            }
           ),
           
           `Proportion DTA > 4 hours` = colDef(
             name = "% Waiting > 4 hrs from DTA for admission",
             minWidth = 180,
-            headerStyle = list(
-              whiteSpace = "normal",
-              wordBreak = "normal",
-              lineHeight = "1.2",
-              paddingBottom = "4px"
-            ),
+            headerStyle = list(whiteSpace = "normal", wordBreak = "normal", lineHeight = "1.2", paddingBottom = "4px"),
             cell = reactable_divergent_bullet_formatter(
               max_val = max_pct,
-              df = display_df,
+              df = valid_rows,
+              benchmark_df = display_df, # <-- Pass display_df here so it finds the Total row!
               value_col = "Proportion DTA > 4 hours"
-            )
+            ),
+            footer = function() {
+              fmt <- reactable_divergent_bullet_formatter(
+                max_val = max_pct, 
+                df = display_df, 
+                benchmark_df = display_df, 
+                value_col = "Proportion DTA > 4 hours"
+              )
+              fmt(display_df$`Proportion DTA > 4 hours`[total_idx], total_idx)
+            }
           ),
           
           `Estimated Delay-Related Deaths` = colDef(show = FALSE),
@@ -196,94 +199,63 @@ glanceServer <- function(id) {
           `Estimated deaths per thousand admissions` = colDef(
             name = "Estimated Delay-Related Deaths: Rate* (Total)",
             minWidth = 160,
-            headerStyle = list(
-              whiteSpace = "normal",
-              wordBreak = "normal",
-              lineHeight = "1.2",
-              paddingBottom = "4px"
-            ),
+            headerStyle = list(whiteSpace = "normal", wordBreak = "normal", lineHeight = "1.2", paddingBottom = "4px"),
             cell = reactable_rate_gradient_bar_formatter(
               max_val = max_drd_rate,
-              df = display_df,
+              df = valid_rows,
               drd_col = "Estimated Delay-Related Deaths"
-            )
+            ),
+            footer = function() {
+              fmt <- reactable_rate_gradient_bar_formatter(max_val = max_drd_rate, df = display_df, drd_col = "Estimated Delay-Related Deaths")
+              fmt(display_df$`Estimated deaths per thousand admissions`[total_idx], total_idx)
+            }
           ),
           
           Trend = colDef(
-            header = function(value)
-              tags$span("Trend", tags$sup("†"), " of DRD Rate*"),
+            header = function(value) tags$span("Trend", tags$sup("†"), " of DRD Rate*"),
             minWidth = 100,
-            headerStyle = list(
-              whiteSpace = "normal",
-              wordBreak = "normal",
-              lineHeight = "1.2"
-            ),
+            headerStyle = list(whiteSpace = "normal", wordBreak = "normal", lineHeight = "1.2"),
             cell = function(value, index) {
-              is_total <- display_df$Trust[index] == "Total"
-              
-              if (is.na(value)) {
-                return("-")
-              }
-              
+              if (is.na(value)) return("-")
               text_color <- case_when(
                 grepl("Decline", value) ~ "#166534",
                 grepl("Growth|Increase", value) ~ "#991b1b",
                 TRUE ~ "#475569"
               )
-              tags$span(style = list(
-                color = text_color,
-                fontWeight = if (is_total)
-                  "bold"
-                else
-                  "normal"
-              ),
-              value)
+              tags$span(style = list(color = text_color, fontWeight = "normal"), value)
+            },
+            footer = function() {
+              value <- display_df$Trend[total_idx]
+              if (is.na(value)) return("-")
+              text_color <- case_when(
+                grepl("Decline", value) ~ "#166534",
+                grepl("Growth|Increase", value) ~ "#991b1b",
+                TRUE ~ "#475569"
+              )
+              tags$span(style = list(color = text_color, fontWeight = "bold"), value)
             }
           ),
+          
           expected_dta = colDef(show = FALSE),
+          
           net_delay = colDef(
-            header = function(value)
-              tags$span(
-                "Additional delayed admissions",
-                tags$sup("§"),
-                " (vs national performance)"
-              ),
+            header = function(value) tags$span("Additional delayed admissions", tags$sup("§"), " (vs national performance)"),
             minWidth = 200,
-            headerStyle = list(
-              whiteSpace = "normal",
-              wordBreak = "normal",
-              lineHeight = "1.2",
-              paddingBottom = "4px"
-            ),
+            headerStyle = list(whiteSpace = "normal", wordBreak = "normal", lineHeight = "1.2", paddingBottom = "4px"),
             cell = function(value, index) {
-              if (display_df$Trust[index] == "Total")
-                return("—")
-              if (is.na(value))
-                return("-")
+              if (is.na(value)) return("-")
               
               rounded_val <- round(value)
-              sign_char <- if (rounded_val > 0)
-                "+"
-              else
-                ""
-              
+              sign_char <- if (rounded_val > 0) "+" else ""
               formatted_val <- paste0(sign_char, scales::comma(rounded_val, accuracy = 1))
               
-              color <- if (rounded_val > 0)
-                NEG_CLR_LGT2
-              else if (rounded_val < 0)
-                POS_CLR_LGT2
-              else
-                "#64748b"
-              
-              div(style = list(color = color, fontWeight = "bold"),
-                  formatted_val)
-            }
+              color <- if (rounded_val > 0) NEG_CLR_LGT2 else if (rounded_val < 0) POS_CLR_LGT2 else "#64748b"
+              div(style = list(color = color, fontWeight = "bold"), formatted_val)
+            },
+            footer = "—"
           )
         )
       )
-      
     })
-    
   })
 }

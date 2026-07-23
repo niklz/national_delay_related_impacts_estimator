@@ -403,6 +403,7 @@ sysCompServer <- function(id, ts_data, choices_list) {
     })
 
     output$drd_plot <- renderGirafe({
+      
       plot_df <- processed_plot_data()
       req(plot_df, !is.null(input$resid))
 
@@ -525,7 +526,7 @@ sysCompServer <- function(id, ts_data, choices_list) {
               format(Month_Date, "%B %Y"),
               "<br/>",
               ifelse(input$resid == "Residual", "DRD Rate* difference to national: ", "DRD Rate*: "),
-              per_k_labeller(y_val/1000, newline = FALSE),
+              per_k_labeller(display_rate, accuracy = 0.1, newline = FALSE),
               "<br/>",
               "Total Admissions: ", 
               scales::comma(`Total Admissions`)
@@ -737,7 +738,7 @@ sysCompServer <- function(id, ts_data, choices_list) {
         scale_colour_manual(values = bed_palette) +
         scale_y_continuous(limits = c(0, max_y_bed), expand = c(0, 0)) +
         labs(
-          title = "Estimated avoidable acute-bed utilisation",
+          title = "Estimated avoidable acute bed utilisation",
           x = NULL,
           y = NULL
         ) +

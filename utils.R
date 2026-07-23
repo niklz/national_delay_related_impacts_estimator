@@ -14,21 +14,24 @@ rate_labeller <- function(x) {
   ifelse(x < 1e-10, "0", paste0("1 in ", round(1 / x)))
 }
 
-per_k_labeller <- function(x, tol = 1e-4, newline = TRUE, one_in = TRUE) {
-  per_k_text <- dplyr::case_when(
-    x < tol ~ "0",
-    TRUE ~ paste0(scales::comma(round(1000 * x)), " per thousand")
-  )
+per_k_labeller <- function(x, tol = 1e-4, newline = TRUE, one_in = TRUE, accuracy = 1) {
+  # 1. Main per-thousand formatting (vectorized via scales::number)
+  per_k_val <- 1000 * x
+  per_k_str <- paste0(scales::number(per_k_val, accuracy = accuracy, big.mark = ","), " per thousand")
   
-  if (!one_in) {
-    return(per_k_text)
-  }
+  # 2. '1 in N' calculation (only calculated, formatted for positive values)
+  # Suppress warnings for 1/0 or 1/negative since case_when handles filtering
+  one_in_str <- suppressWarnings(
+    paste0(" (1 in ", scales::number(1 / x, accuracy = 1, big.mark = ","), ")")
+  )
   
   sep <- if (newline) "\n" else " "
   
+  # 3. Vectorized logic using case_when
   dplyr::case_when(
-    x < tol ~ per_k_text,
-    TRUE     ~ paste0(per_k_text, sep, "(1 in ", scales::comma(round(1 / x)), ")")
+    is.na(x) | abs(x) < tol ~ "0",
+    !one_in | x < 0          ~ per_k_str,
+    TRUE                    ~ paste0(per_k_str, sep, "(1 in ", suppressWarnings(scales::number(1 / x, accuracy = 1, big.mark = ",")), ")")
   )
 }
 
@@ -67,7 +70,7 @@ time_series_plot <- function(data, plot_region, base = 11, wrap = 40) {
       tooltip_text = paste0(
         parent_org, ", ", format(period, "%Y %B"), "\n",
         scales::comma(round(excess_mort)), " delay-related deaths\n",
-        "DRD Rate*: ", per_k_labeller(rate, newline = FALSE)
+        "DRD Rate*: ", per_k_labeller(rate, accuracy = 0.1, newline = FALSE)
       )
     )
   
@@ -245,7 +248,7 @@ funnel_plot <- function(
       tooltip = paste0(
         org, ", ", format(period, "%Y %B"), "\n",
         scales::comma(round(excess_mort)), " delay-related deaths\n",
-        "DRD Rate*: ", per_k_labeller(rate, newline = FALSE)
+        "DRD Rate*: ", per_k_labeller(rate, accuracy = 0.1, newline = FALSE)
       )
     )
 
@@ -387,7 +390,7 @@ choropleth_plot <- function(data, shp, base = 11, wrap = 40) {
         "\n",
         scales::comma(round(excess_mort)),
         " delay-related deaths",
-        "\nDRD Rate*: ", per_k_labeller(rate, newline = FALSE)
+        "\nDRD Rate*: ", per_k_labeller(rate, accuracy = 0.1, newline = FALSE)
       )
     )
 

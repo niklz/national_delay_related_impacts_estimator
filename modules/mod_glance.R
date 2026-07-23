@@ -212,7 +212,7 @@ glanceServer <- function(id) {
           ),
           
           Trend = colDef(
-            header = function(value) tags$span("Trend", tags$sup("†"), " of DRD Rate*"),
+            header = function(value) tags$span("Trend", tags$sup("†"), " of Delay-Related Death Rate*"),
             minWidth = 100,
             headerStyle = list(whiteSpace = "normal", wordBreak = "normal", lineHeight = "1.2"),
             cell = function(value, index) {

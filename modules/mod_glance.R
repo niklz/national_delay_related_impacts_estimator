@@ -52,6 +52,50 @@ glanceUI <- function(id,
         .my-sticky-table .rt-tfoot .rt-td {
           border-top: 2px solid #cbd5e1 !important;
         }
+        /* ==============================================================================
+           REACTABLE HEADER & FILTER COMPRESSION
+           ============================================================================== */
+        
+        /* 1. Restore Central Vertical & Horizontal Justification */
+        .my-sticky-table .rt-th-inner {
+          display: flex !important;
+          flex-direction: column !important;
+          justify-content: center !important; 
+          align-items: center !important;
+          text-align: center !important;
+          height: 100% !important;
+        }
+
+        /* Keep the Provider column left-aligned to match the data */
+        .my-sticky-table .rt-th:nth-child(1) .rt-th-inner {
+          align-items: flex-start !important;
+          text-align: left !important;
+        }
+
+        /* 2. Aggressively Compress the Filter Input Boxes (The 'Extra Row') */
+        .my-sticky-table .rt-search {
+          margin-top: 4px !important;
+          margin-bottom: 0px !important;
+          width: 90% !important;
+        }
+        
+        .my-sticky-table .rt-search input {
+          height: 22px !important; 
+          padding: 2px 6px !important;
+          font-size: 11px !important;
+          border-radius: 3px !important;
+        }
+
+        /* 3. Tighten padding across all top-level and grouped headers */
+        .my-sticky-table .rt-thead .rt-th, 
+        .my-sticky-table .rt-thead .rt-th-group {
+          padding-top: 4px !important;
+          padding-bottom: 4px !important;
+          line-height: 1.1 !important;
+          vertical-align: middle !important;
+          border-bottom: 1px solid #cbd5e1 !important;
+        }
+        
         "
       )
     ),
@@ -65,19 +109,14 @@ glanceUI <- function(id,
         style = "padding: 0.75rem 1rem;",
         tags$p(
           style = "margin: 0; font-size: 16px; color: #334155; line-height: 1.5;",
-          "This section presents the latest ",
+          "Presented here are the latest (",
           tags$strong(format(report_date, "%B %Y")),
-          " data for acute emergency admissions via type-1 A&E departments, detailing both total volumes and the proportion of patients waiting over 4 hours for admission since a decision to admit (DTA) is made. Following this, we outline admission throughput performance relative to national benchmarks using ",
-          tags$strong("Additional Delays"),
-          tags$sup("§"),
-          "; the net number of patients delayed beyond 4 hours compared to what would be expected under average national performance, where positive values indicate excess delays and negative values indicate delays prevented. Beyond operational metrics, we estimate the clinical impact of these wait times. ",
-          tags$strong("Delay-Related Deaths"),
-          ", representing the statistical excess in mortality linked to boarding over 4-hours in A&E, are presented as both a monthly count and a ",
-          tags$strong("rate per 1,000 admissions"),
-          tags$sup("*"),
+          ") data for Provider-level acute emergency admissions via type-1 A&E departments, detailing the total volumes of admissions, the proportion of patients waiting over 4 hours for admission since a decision to admit (DTA) is made, and the volumes delayed for over 4 and 12 hours.",
+          " Beyond operational metrics, we estimate the clinical impact resulting from these delays to admission, specifically we display ",
+          HTML("<strong>Delay-Related Deaths</strong>, representing the statistical excess in mortality linked to boarding over 4-hours in A&E, are presented as both a monthly count and a "),
+          tags$strong("rate per 1,000 admissions", tags$sup("*")),
           ". Finally, we report the ",
-          tags$strong("3-month trend"),
-          tags$sup("†"),
+          tags$strong("3-month trend", tags$sup("†")),
           " of the Delay-Related Death rate, modelled using regression on seasonally adjusted data."
         )
       )
@@ -110,11 +149,14 @@ glanceServer <- function(id) {
     output$overview_table <- renderReactable({
       req(table_data)
       
+      
       display_df <- select(
         table_data,
         `Trust`,
         `Total admissions`,
         `Proportion DTA > 4 hours`,
+        `Number of DTA > 4 hours`,
+        `Number of DTA > 12 hours`,
         net_delay,
         `Estimated Delay-Related Deaths`,
         `Estimated deaths per thousand admissions`,
@@ -126,6 +168,8 @@ glanceServer <- function(id) {
       total_idx <- which(display_df$Trust == "Total")[1]
       
       max_admissions <- max(valid_rows$`Total admissions`, na.rm = TRUE)
+      max_dtagt4 <- max(valid_rows$`Number of DTA > 4 hours`, na.rm = TRUE)
+      max_dtagt12 <- max(valid_rows$`Number of DTA > 12 hours`, na.rm = TRUE)
       max_drd_rate <- max(valid_rows$`Estimated deaths per thousand admissions`, na.rm = TRUE)
       
       clean_pcts <- valid_rows$`Proportion DTA > 4 hours`
@@ -142,13 +186,34 @@ glanceServer <- function(id) {
         fullWidth = TRUE,
         height = "100%",
         
-        # 3. Simplify colDef (We no longer need the custom JS filter bypass!)
+        theme = reactableTheme(
+          headerStyle = list(
+            paddingTop = "4px",
+            paddingBottom = "4px",
+            fontSize = "13px",
+            lineHeight = "1."
+          ),
+          groupHeaderStyle = list(
+            paddingTop = "2px",
+            paddingBottom = "2px",
+            fontSize = "13px",
+            # textTransform = "uppercase",
+            letterSpacing = "0.5px"
+          )
+        ),
+        
+        columnGroups = list(
+          colGroup(
+            name = "Number delayed from DTA",
+            columns = c("Number of DTA > 4 hours", "Number of DTA > 12 hours")
+          )
+        ),
+        
         defaultColDef = colDef(
           align = "center"
         ),
         
         rowStyle = function(index) {
-          # Simplified since the Total row is no longer in the body
           if (index %% 2 == 0) return(list(background = "#f8fafc"))
           return(list(background = "#ffffff"))
         },
@@ -164,9 +229,7 @@ glanceServer <- function(id) {
           `Total admissions` = colDef(
             name = "Total admissions",
             minWidth = 100,
-            # Note we pass 'valid_rows' for the cells
             cell = reactable_bar_formatter(max_admissions, df = valid_rows),
-            # And 'display_df' for the footer execution
             footer = function() {
               fmt <- reactable_bar_formatter(max_admissions, df = display_df)
               fmt(display_df$`Total admissions`[total_idx], total_idx)
@@ -180,7 +243,7 @@ glanceServer <- function(id) {
             cell = reactable_divergent_bullet_formatter(
               max_val = max_pct,
               df = valid_rows,
-              benchmark_df = display_df, # <-- Pass display_df here so it finds the Total row!
+              benchmark_df = display_df,
               value_col = "Proportion DTA > 4 hours"
             ),
             footer = function() {
@@ -193,6 +256,30 @@ glanceServer <- function(id) {
               fmt(display_df$`Proportion DTA > 4 hours`[total_idx], total_idx)
             }
           ),
+          
+          # --- NEW: Nested Grouped Columns ---
+          `Number of DTA > 4 hours` = colDef(
+            name = "> 4 Hours",
+            minWidth = 110,
+            cell = reactable_bar_formatter(max_dtagt4, df = valid_rows),
+            footer = function() {
+              val <- display_df$`Number of DTA > 4 hours`[total_idx]
+              if (is.na(val)) return("-")
+              tags$strong(scales::comma(val))
+            }
+          ),
+          
+          `Number of DTA > 12 hours` = colDef(
+            name = "> 12 Hours",
+            minWidth = 110,
+            cell = reactable_bar_formatter(max_dtagt12, df = valid_rows),
+            footer = function() {
+              val <- display_df$`Number of DTA > 12 hours`[total_idx]
+              if (is.na(val)) return("-")
+              tags$strong(scales::comma(val))
+            }
+          ),
+          # ------------------------------------
           
           `Estimated Delay-Related Deaths` = colDef(show = FALSE),
           
@@ -239,6 +326,7 @@ glanceServer <- function(id) {
           expected_dta = colDef(show = FALSE),
           
           net_delay = colDef(
+            show = FALSE,
             header = function(value) tags$span("Additional delayed admissions", tags$sup("§"), " (vs national performance)"),
             minWidth = 200,
             headerStyle = list(whiteSpace = "normal", wordBreak = "normal", lineHeight = "1.2", paddingBottom = "4px"),

@@ -138,6 +138,7 @@ table_data <- local({
       # Region = parent_org,
       `Total admissions` = tot_ae_adm,
       `Number of DTA > 4 hours` = dta_gt4,
+      `Number of DTA > 12 hours` = dta_gt12,
       `Estimated Delay-Related Deaths` = excess_mort,
       `Percent change (Delay-Related Deaths)` = trend_velocity_pct,
       Trend = status_arrow

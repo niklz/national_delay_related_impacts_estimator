@@ -180,7 +180,7 @@ deepDiveUI <- function(id, SPINNER_TYPE, title) {
             class = "content-caption",
             tags$strong("Figure 5: "),
             HTML(
-              "Delays in A&E are shown to increase acute length of stay. This bar chart displays the average number of acute beds in use at any time over the last 12-months attributable solely to admission delays."
+              "Delays in A&E are shown to increase acute length of stay. This bar chart displays the average number of acute beds in use at any time over the last 12 months attributable solely to admission delays."
             )
           )
         )

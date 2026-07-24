@@ -117,15 +117,21 @@ glanceUI <- function(id,
           # tags$strong("rate per 1,000 admissions", tags$sup("*")),
           tags$strong("rate per 1,000 admissions"),
           ". Further to this, we report the ",
-          tags$strong("12 month trend", tags$sup("†")),
+          tags$strong("12-month trend", tags$sup("†")),
           " of the Delay-Related Death Rate, modelled on seasonally adjusted data.",
-          "Finally, we report the estimated excess acute bed utilisation associated with admission delays. For example, a value of 50 indicates that, on average, 50 acute beds were occupied over the last month that would otherwise have been available."
+          "Finally, we report the ", tags$strong("estimated excess acute bed utilisation", tags$sup("*"))," associated with admission delays. For example, a value of 50 indicates that, on average, 50 acute beds were occupied over the last month that would otherwise have been available."
         )
       )
     ),
     
     # 2. Main Card containing the table (fill = TRUE: stretches to grab remaining space)
     card(
+      card_header(tags$span(
+        style = "margin: 0; font-size: 18px; color: #334155; line-height: 1.5;",
+        str_c("For the latest month: ", format(report_date, "%B %Y"))
+        )
+        
+      ),
       full_screen = TRUE,
       fill = TRUE,
       card_body(
@@ -181,7 +187,6 @@ glanceServer <- function(id) {
       max_pct <- max(abs(clean_pcts), na.rm = TRUE)
       
       # 2. Render reactable using ONLY valid_rows
-      # 2. Render reactable using ONLY valid_rows
       reactable(
         valid_rows,
         class = "my-sticky-table",
@@ -191,7 +196,7 @@ glanceServer <- function(id) {
         fullWidth = TRUE,
         height = "100%",
         
-        # NOTE: I removed columnGroups entirely!
+  
         
         theme = reactableTheme(
           headerStyle = list(
@@ -220,13 +225,27 @@ glanceServer <- function(id) {
           ),
           
           `Total admissions` = colDef(
-            header = tags$span(
-              "Total admissions ",
+            header = 
               tags$span(
-                style = "color: #991b1b;", 
-                "(number DTA > 4 Hrs)"
-              )
-            ),
+                "Total admissions ",
+                # Secondary Subtitle Line (Bracketed Context)
+                tags$span(
+                  style = list(
+                    color = "#991b1b", # Outer parentheses match the main text color
+                    whiteSpace = "nowrap" # Prevents brackets from breaking onto separate lines
+                  ),
+                  "(",
+                  tags$span(
+                    style = list(
+                      fontStyle = "italic" # Only the text inside is italicized
+                    ),
+                    "delayed over 4 hours"
+                  ),
+                  ")"
+                )
+              ),
+            
+            
             minWidth = 150, # Widened slightly to accommodate the bracketed string
             cell = reactable_bar_formatter(
               max_val = max_admissions, 
@@ -244,7 +263,7 @@ glanceServer <- function(id) {
           ),
           
           `Proportion DTA > 4 hours` = colDef(
-            name = "% Waiting > 4 hrs from DTA for admission",
+            name = "Proportion of admissions delayed over 4 hours",
             minWidth = 180,
             headerStyle = list(whiteSpace = "normal", wordBreak = "normal", lineHeight = "1.2", paddingBottom = "4px"),
             cell = reactable_divergent_bullet_formatter(
@@ -270,7 +289,26 @@ glanceServer <- function(id) {
           `Number of DTA > 12 hours` = colDef(show = FALSE),
           
           `Estimated deaths per thousand admissions` = colDef(
-            name = "Estimated Delay-Related Deaths: Per thousand admits (Total)",
+            header = tags$span(
+              "Estimated delay-related deaths per 1,000 admissions ",
+              # Secondary Subtitle Line (Bracketed Context)
+              tags$span(
+                style = list(
+                  color = "#505C6F" # Outer parentheses match the main text color
+                  # whiteSpace = "nowrap" # Prevents brackets from breaking onto separate lines
+                ),
+                "(",
+                tags$span(
+                  style = list(
+                    fontStyle = "italic" # Only the text inside is italicized
+                  ),
+                  "estimated total deaths"
+                ),
+                ")"
+              )
+            ),
+            
+            
             minWidth = 160,
             headerStyle = list(whiteSpace = "normal", wordBreak = "normal", lineHeight = "1.2", paddingBottom = "4px"),
             cell = reactable_rate_gradient_bar_formatter(
@@ -285,7 +323,7 @@ glanceServer <- function(id) {
           ),
           
           Trend = colDef(
-            header = function(value) tags$span("12 month trend", tags$sup("†")),
+            header = function(value) tags$span("Trend", tags$sup("†")),
             minWidth = 100,
             headerStyle = list(whiteSpace = "normal", wordBreak = "normal", lineHeight = "1.2"),
             cell = function(value, index) {
@@ -310,7 +348,7 @@ glanceServer <- function(id) {
           ),
           
           `Estimated excess bed utilisation` = colDef(
-            name = "Estimated excess bed utilisation",
+            header = tags$span("Estimated excess bed utilisation", tags$sup("*")),
             minWidth = 160,
             headerStyle = list(whiteSpace = "normal", wordBreak = "normal", lineHeight = "1.2", paddingBottom = "4px"),
             cell = reactable_gradient_bar_formatter(
@@ -319,8 +357,7 @@ glanceServer <- function(id) {
               column_name = "Estimated excess bed utilisation"
             ),
             footer = function() {
-              fmt <- reactable_rate_gradient_bar_formatter(max_val = max_drd_rate, df = display_df, drd_col = "Estimated Delay-Related Deaths")
-              fmt(display_df$`Estimated deaths per thousand admissions`[total_idx], total_idx)
+              tags$strong(round(display_df$`Estimated excess bed utilisation`[total_idx]))
             }
           ),
           expected_dta = colDef(show = FALSE),

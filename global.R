@@ -37,8 +37,8 @@ NEG_CLR_LGT2 <- monochromeR::generate_palette(NEG_CLR, modification = "go_lighte
 POS_CLR_LGT2 <- monochromeR::generate_palette(POS_CLR, modification = "go_lighter", 4)[2]
 
 PANEL_TITLE_1 <- "At a glance"
-PANEL_TITLE_2 <- "Graphical overview & outlier analysis"
-PANEL_TITLE_3 <- "System comparison: delay-related deaths & bed utilisation"
+PANEL_TITLE_2 <- "Region/ICB/Trust breakdown"
+PANEL_TITLE_3 <- "Select & compare"
 
 # ggplot2 font
 font_add_google("Open Sans", "open_sans")

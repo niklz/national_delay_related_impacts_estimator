@@ -100,7 +100,7 @@ aboutUI <- function(id, title_1, title_2, title_3) {
       ),
       tags$p(
         style = "font-size: 1.1rem; line-height: 1.6; margin-bottom: 20px;",
-        "Allows users to isolate and side-by-side compare up to 5 Regions, ICBs, or Trusts over a longitudinal 12 month window. This view compares both the raw DRD and the estimated number of acute hospital beds lost to A&E boarding delays, quantifying the operational impact and failure-demand arising from issues in A&E."
+        "Allows users to isolate and side-by-side compare up to 5 Regions, ICBs, or Trusts over a longitudinal 12-month window. This view compares both the raw DRD and the estimated number of acute hospital beds lost to A&E boarding delays, quantifying the operational impact and failure-demand arising from issues in A&E."
       ),
       
       tags$hr(style = "margin: 30px 0;"),
@@ -130,7 +130,7 @@ aboutUI <- function(id, title_1, title_2, title_3) {
               ),
               tags$p(
                 style = "font-size: 1rem; color: #555; margin-bottom: 10px;",
-                "Senior Data Scientist / BNSSG ICB"
+                "Senior Data Scientist"
               ),
               tags$a(
                 href = "https://www.linkedin.com/in/nick-howlett-879179a3/", 
@@ -157,17 +157,46 @@ aboutUI <- function(id, title_1, title_2, title_3) {
           ),
           tags$p(
             style = "font-size: 1.1rem; line-height: 1.6; margin-bottom: 15px;",
-            "If you have any questions regarding the methodology, data sources, or would like to report an issue with the dashboard, please reach out."
+            "If you have any questions regarding the methodology, data sources, or would like to report an issue with the dashboard, please reach out to the team."
           ),
+          
+          # Author 1: Original / Lead Analyst
           tags$p(
-            style = "font-size: 1.1rem; margin-bottom: 5px;",
+            style = "font-size: 1.1rem; margin-bottom: 8px;",
             icon("envelope", style = "margin-right: 10px; color: #003087;"),
+            tags$strong("Dr. Nick Howlett"), " (Lead analyst): ",
             tags$a(
               href = "mailto:nick.howlett5@nhs.net",
               "nick.howlett5@nhs.net",
               style = "color: #003087; text-decoration: underline;"
             )
           ),
+          
+          # Author 2: Additional Stats Analyst
+          tags$p(
+            style = "font-size: 1.1rem; margin-bottom: 8px;",
+            icon("envelope", style = "margin-right: 10px; color: #003087;"),
+            tags$strong("Dr. Rich Wood"), " (Analytial supervior): ",
+            tags$a(
+              href = "mailto:analyst.email@nhs.net",
+              "richard.wood16@nhs.net",
+              style = "color: #003087; text-decoration: underline;"
+            )
+          ),
+          
+          # Author 3: Clinical Lead
+          tags$p(
+            style = "font-size: 1.1rem; margin-bottom: 15px;",
+            icon("envelope", style = "margin-right: 10px; color: #003087;"),
+            tags$strong("Dr. James Cameron"), " (A&E consultant & clinical lead): ",
+            tags$a(
+              href = "mailto:clinical.lead@nhs.net",
+              "James.Cameron@nbt.nhs.uk",
+              style = "color: #003087; text-decoration: underline;"
+            )
+          ),
+          
+          # GitHub Link
           tags$p(
             style = "font-size: 1.1rem;",
             icon("bug", style = "margin-right: 10px; color: #003087;"),

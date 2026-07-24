@@ -40,7 +40,7 @@ sysCompUI <- function(id, SPINNER_TYPE, title) {
       # CARD 1: Controls & Selectors
       # ==========================================
       card(
-        card_header("Select Region / ICB / Provider to compare:"),
+        card_header("Select Region / ICB / Trust to compare:"),
         card_body(
           # Wrapper DIV that Selectize cannot tamper with
           tags$div(
@@ -51,7 +51,7 @@ sysCompUI <- function(id, SPINNER_TYPE, title) {
               choices = c(
                 "Region" = "region",
                 "ICB / cluster" = "cluster",
-                "Provider" = "trust"
+                "Trust" = "trust"
               ),
               selected = "region"
             )
@@ -139,8 +139,8 @@ sysCompUI <- function(id, SPINNER_TYPE, title) {
             class = "toggle-container",
             awesomeRadio(
               inputId = ns("resid"),
-              label = "Display raw or residual (to national baseline) Delay-Related Death Rate*:",
-              choices = c("Raw", "Residual"),
+              label = "Display raw or relative (to national average)",
+              choices = c("Raw", "Relative"),
               selected = "Raw",
               inline = TRUE,
               status = "warning",
@@ -295,7 +295,7 @@ sysCompServer <- function(id, ts_data, choices_list) {
     # 4. Helper reactive to fetch active palette + National Baseline
     active_palette <- reactive({
       pal_vec <- color_assignments$mapping
-      pal_vec["National Baseline"] <- baseline_color
+      pal_vec["National average"] <- baseline_color
       pal_vec
     })
 
@@ -380,7 +380,7 @@ sysCompServer <- function(id, ts_data, choices_list) {
           Group_Name == "Total",
           Month_Date >= raw_start
         ) %>%
-        mutate(Group_Name = "National Baseline")
+        mutate(Group_Name = "National average")
 
       # Extract user choices
       selected_df <- ts_data() %>%
@@ -416,16 +416,16 @@ sysCompServer <- function(id, ts_data, choices_list) {
       max_date <- max(plot_df$Month_Date)
       label_size <- 5.5
 
-      # --- CONVERT TO RESIDUAL VALUES IF TOGGLED ---
-      if (input$resid == "Residual") {
+      # --- CONVERT TO Relative VALUES IF TOGGLED ---
+      if (input$resid == "Relative") {
         baseline_rates <- plot_df %>%
-          filter(Group_Name == "National Baseline") %>%
+          filter(Group_Name == "National average") %>%
           select(Month_Date, baseline_rate = rate)
 
         plot_df <- plot_df %>%
           left_join(baseline_rates, by = "Month_Date") %>%
           mutate(display_rate = rate - baseline_rate) %>%
-          filter(Group_Name != "National Baseline")
+          filter(Group_Name != "National average")
       } else {
         plot_df <- plot_df %>%
           mutate(display_rate = rate)
@@ -447,7 +447,7 @@ sysCompServer <- function(id, ts_data, choices_list) {
       grid_df <- data.frame(y = y_breaks)
       
       # --- Determine Y scale dynamically ---
-      if (input$resid == "Residual") {
+      if (input$resid == "Relative") {
         y_scale <- scale_y_continuous(
           labels = scales::label_number(style_positive = "plus"),
           expand = expansion(mult = c(0.1, 0.1))
@@ -479,9 +479,9 @@ sysCompServer <- function(id, ts_data, choices_list) {
           inherit.aes = FALSE
         ) +
 
-        # 2. Reference Line for Residual state
+        # 2. Reference Line for Relative state
         {
-          if (input$resid == "Residual") {
+          if (input$resid == "Relative") {
             geom_segment(
               y = 0,
               yend = 0,
@@ -494,10 +494,10 @@ sysCompServer <- function(id, ts_data, choices_list) {
           }
         } +
         {
-          if (input$resid == "Residual") {
+          if (input$resid == "Relative") {
             annotate(
               geom = "text",
-              label = "National Baseline",
+              label = "National average",
               x = min_date,
               y = 0,
               colour = "cornsilk4",
@@ -525,7 +525,7 @@ sysCompServer <- function(id, ts_data, choices_list) {
               "Month: ",
               format(Month_Date, "%B %Y"),
               "<br/>",
-              ifelse(input$resid == "Residual", "DRD Rate* difference to national: ", "DRD Rate*: "),
+              ifelse(input$resid == "Relative", "DRD Rate* difference to national: ", "DRD Rate*: "),
               per_k_labeller(display_rate, accuracy = 0.1, newline = FALSE),
               "<br/>",
               "Total Admissions: ", 
@@ -576,10 +576,10 @@ sysCompServer <- function(id, ts_data, choices_list) {
         ) +
         coord_cartesian(clip = "off") +
         labs(
-          title = if (input$resid == "Residual") {
-            "Monthly Delay-Related Death Rate* residual to national baseline over latest 12 month period"
+          title = if (input$resid == "Relative") {
+            "Delay-related deaths per 1,000 admissions over the last 12 months (relative to national average)"
           } else {
-            "Monthly Delay-Related Death Rate* over latest 12 month period"
+            "Delay-related deaths per 1,000 admissions over the last 12 months"
           },
           x = NULL,
           y = NULL
@@ -738,7 +738,7 @@ sysCompServer <- function(id, ts_data, choices_list) {
         scale_colour_manual(values = bed_palette) +
         scale_y_continuous(limits = c(0, max_y_bed), expand = c(0, 0)) +
         labs(
-          title = "Estimated excess acute bed utilisation over the last 12 months",
+          title = "Excess bed utilisation over the last 12 months",
           x = NULL,
           y = NULL
         ) +

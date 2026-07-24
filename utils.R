@@ -184,7 +184,7 @@ time_series_plot <- function(data, plot_region, base = 11, wrap = 40) {
       "#e66c25"
     )) +
     coord_cartesian(clip = "off") + 
-    labs(title = str_wrap("Region level Delay-Related Deaths per 1,000 admits", wrap), x = NULL, y = NULL) +
+    labs(title = str_wrap("Region-level delay-related deaths per 1,000 admissions", wrap), x = NULL, y = NULL) +
     
     theme_minimal(base_size = base) +
     theme(
@@ -326,7 +326,7 @@ funnel_plot <- function(
     ggplot2::scale_alpha_identity(guide = "none") +
     
     ggplot2::labs(
-      title = str_wrap("Trust level Delay-Related Deaths per 1,000 admits", wrap),
+      title = str_wrap("Trust-level delay-related deaths per 1,000 admissions", wrap),
       x = "Total type-1 A&E admissions",
       y = NULL,
       fill = str_wrap("Mortality risk rate (e.g., 1 in 100 admissions)", 60) 
@@ -428,7 +428,7 @@ choropleth_plot <- function(data, shp, base = 11, wrap = 40) {
       )
     ) +
     labs(
-      title = str_wrap("ICB level Delay-Related Deaths per 1,000 admits", wrap),
+      title = str_wrap("ICB-level delay-related deaths per 1,000 admissions", wrap),
       fill = str_wrap("Mortality risk rate (e.g., 1 in 100 admissions)", 80)
     ) +
     theme_void(base_size = base) +
@@ -647,11 +647,15 @@ reactable_bar_formatter <- function(max_val,
     if (!is.na(delayed_val)) {
       cell_text <- tags$span(
         scales::comma(value, accuracy = 1),
+        tags$span(style = list(color = delayed_text_color, marginLeft = "4px"),
+                  "(",
         tags$span(
-          style = list(color = delayed_text_color, marginLeft = "4px"),
-          paste0("(", scales::comma(delayed_val, accuracy = 1), ")")
+          style = list(fontStyle = "italic"),
+          paste0(scales::comma(delayed_val, accuracy = 1))
+          ),
+          ")"
         )
-      )
+        )
     } else {
       cell_text <- tags$span(scales::comma(value, accuracy = 1))
     }
@@ -954,13 +958,18 @@ reactable_rate_bar_formatter <- function(
 #' @param drd_col The column name containing raw delay-related death totals.
 #' @param colors A vector of hex codes representing the gradient palette.
 #' @param track_color The hex code for the empty background track color.
+#' @param bracket_italic Logical; whether to italicize the bracketed text. Defaults to TRUE.
+#' @param bracket_weight Font weight for the bracketed text. Defaults to "normal".
+#' @param bracket_opacity Opacity of the bracketed text (0 to 1) for softer contrast. Defaults to 0.75.
 reactable_rate_gradient_bar_formatter <- function(
     max_val,
     df,
     column_name = "Trust",
     drd_col = "Estimated Delay-Related Deaths",
     colors = c("#e8cec9", "#ddaca3", "#cf8a7e", "#bf685b"),
-    track_color = "#f8fafc"
+    track_color = "#f8fafc",
+    bracket_italic = TRUE,
+    bracket_weight = "600"
 ) {
   
   # Create a color mapping function based on the provided palette (0 to 100 range)
@@ -973,11 +982,28 @@ reactable_rate_gradient_bar_formatter <- function(
     is_total <- df[[column_name]][index] == "Total"
     drd_value <- df[[drd_col]][index]
     
-    # 2. Replicate text string formatting logic
+    # 2. Replicate text string formatting logic using HTML tags for selective styling
+    formatted_rate <- sprintf("%.1f", value)
+    
     display_text <- if (is.na(drd_value)) {
-      as.character(value)
+      tags$span(formatted_rate)
     } else {
-      paste0(sprintf("%.1f", value), " (", scales::comma(round(drd_value)), ")")
+      formatted_bracket <- scales::comma(round(drd_value))
+      
+      tags$span(
+        tags$span(formatted_rate),
+        tags$span(style = list (color = "#505C6F"),
+        " (",
+        tags$span(
+          style = list(
+            fontStyle = if (bracket_italic) "italic" else "normal",
+            fontWeight = bracket_weight
+          ),
+          formatted_bracket
+        ),
+        ")"
+      )
+      )
     }
     
     # Do not render background bar for Total row
@@ -987,7 +1013,8 @@ reactable_rate_gradient_bar_formatter <- function(
           style = list(
             fontWeight = "bold",
             padding = "2px 6px",
-            textAlign = "center"
+            textAlign = "center",
+            color = "#1e293b"
           ),
           display_text
         )

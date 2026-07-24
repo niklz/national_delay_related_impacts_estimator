@@ -21,14 +21,10 @@ aboutUI <- function(id, title_1, title_2, title_3) {
         style = "font-size: 1.1rem; line-height: 1.6; margin-bottom: 20px;",
         "This dashboard estimates the excess clinical impacts associated with prolonged boarding times, highlighting the 'hidden' costs of admission bottlenecks. ",
         "Estimates of these impacts are produced by applying the risk associations established by ",
-        tags$a(
-          href = "https://doi.org/10.1136/emermed-2025-214983",
-          target = "_blank",
-          "Howlett et al.",
-          style = "color: #003087; text-decoration: underline;"
-        ),
-        ", utilising robust statistical modeling that controls for patient demographics, arrival times, and other sources of delays to emergency admissions. This study found that ",
-        tags$strong("each additional 4 hours of boarding time was associated with an extra 8.6 hours of inpatient length of stay and an 8.4% increase in the odds of 30-day mortality.")
+        HTML('<a href="https://doi.org/10.1136/emermed-2025-214983" target="_blank" style="color: #003087; text-decoration: underline;">Howlett et al.</a>,'),
+        " utilising robust statistical modeling that controls for patient demographics, arrival times, and other sources of delays to emergency admissions. This study found that ",
+        tags$strong("each additional 4 hours of boarding time was associated with an extra 8.6 hours of inpatient length of stay and an 8.4% increase in the odds of 30-day mortality."),
+        " While the original study focused exclusively on medical patients, our additional modeling confirms that this association is at least as strong across the all-specialty cohort covered in this report."
       ),
       
       tags$hr(style = "margin: 30px 0;"),
@@ -88,7 +84,7 @@ aboutUI <- function(id, title_1, title_2, title_3) {
       ),
       tags$p(
         style = "font-size: 1.1rem; line-height: 1.6; margin-bottom: 20px;",
-        "A tabular overview of A&E admission volumes and delays data across England for the latest month. Provider-level admission throughput performance is displayed by computing excess delays versus the number expected given the national delay rate. The total DRD and DRD rate per 1,000 admissions is shown, highlighting the clinical impact of A&E performace. The trend of the DRD rate is displayed, modelled using an ", tags$strong("STL (Seasonal and Trend decomposition using LOESS)"), " model to deseasonalise the data and a further regression model to quantify improving or deteriorating Providers."
+        "A tabular overview of A&E admission volumes and delays data across England for the latest month. Trust level admission throughput performance is displayed by computing excess delays versus the number expected given the national delay rate. The total DRD and DRD rate per 1,000 admissions is shown, highlighting the clinical impact of A&E performance. The 12 month trend of the DRD rate is displayed, modelled first using an ", tags$strong("STL (Seasonal and Trend decomposition using LOESS)"), " model to deseasonalise the data. To quantify improving or deteriorating Trusts, the methodology employs a non-parametric Mann-Kendall test and Sen's Slope to detect robust monotonic trends, alongside strict statistical guardrails, including historical baseline comparisons and volatility filters, to ensure only true structural changes are flagged."
       ),
       tags$h5(
         title_2, # Replace with actual variable/text if needed
@@ -96,7 +92,7 @@ aboutUI <- function(id, title_1, title_2, title_3) {
       ),
       tags$p(
         style = "font-size: 1.1rem; line-height: 1.6; margin-bottom: 20px;",
-        "Visualises DRD via adjustable regional time-series for seasonal analysis, spatial heatmaps for ICB/Cluster hotspot detection, and a Provider-level funnel plot. The funnel utilises an ", tags$strong("overdispersed binomial distribution (inflation factor of 3)"), " to separate true performance outliers from expected statistical noise."
+        "Visualises DRD via adjustable regional time-series for seasonal analysis, spatial heatmaps for ICB/Cluster hotspot detection, and a Trust level funnel plot. The funnel utilises an ", tags$strong("overdispersed binomial distribution (inflation factor of 3)"), " to separate true performance outliers from expected statistical noise."
       ),
       tags$h5(
         title_3, # Replace with actual variable/text if needed
@@ -104,7 +100,7 @@ aboutUI <- function(id, title_1, title_2, title_3) {
       ),
       tags$p(
         style = "font-size: 1.1rem; line-height: 1.6; margin-bottom: 20px;",
-        "Allows users to isolate and side-by-side compare up to 5 Regions, ICBs, or Providers over a longitudinal 12-month window. This view compares both the raw DRD and the estimated number of acute hospital beds lost to A&E boarding delays, quantifying the operational impact and failure-demand arising from issues in A&E."
+        "Allows users to isolate and side-by-side compare up to 5 Regions, ICBs, or Trusts over a longitudinal 12 month window. This view compares both the raw DRD and the estimated number of acute hospital beds lost to A&E boarding delays, quantifying the operational impact and failure-demand arising from issues in A&E."
       ),
       
       tags$hr(style = "margin: 30px 0;"),

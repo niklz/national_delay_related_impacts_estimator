@@ -140,6 +140,7 @@ table_data <- local({
       `Number of DTA > 4 hours` = dta_gt4,
       `Number of DTA > 12 hours` = dta_gt12,
       `Estimated Delay-Related Deaths` = excess_mort,
+      `Estimated excess bed utilisation` = excess_beds,
       `Percent change (Delay-Related Deaths)` = trend_velocity_pct,
       Trend = status_arrow
     ) %>%
@@ -156,7 +157,7 @@ table_data <- local({
         ~ round(.x, 0)
       ),
       across(
-      c(`Percent change (Delay-Related Deaths)`, `Proportion DTA > 4 hours`),  ~ round(.x, 2)
+      c(`Percent change (Delay-Related Deaths)`, `Proportion DTA > 4 hours`),  ~ round(.x, 3)
     ))
   
   global_rate <- processed_data$`Number of DTA > 4 hours`[processed_data$Trust == "Total"] / pmax(1, processed_data$`Total admissions`[processed_data$Trust == "Total"])
@@ -174,66 +175,3 @@ table_data <- local({
 
   bind_rows(total_row, main_data) 
 })
-
-table_data_3mo <- local({
-  # Assuming ae_impacts is already loaded in your environment
-  processed_data <- ae_impacts %>%
-    filter(period >= max(period)-dmonths(3)) %>%
-    filter(status_arrow %in% c("▼ Decline","▲ Growth", "■ Stable")) %>%
-    select(
-      Trust = org,
-      `Total admissions` = tot_ae_adm,
-      `Number of DTA > 4 hours` = dta_gt4,
-      `Estimated Delay-Related Deaths` = excess_mort
-    ) %>%
-    summarise(across(c(`Total admissions`, `Number of DTA > 4 hours`, `Estimated Delay-Related Deaths`), sum, na.rm = TRUE), .by = Trust) %>%
-    
-    # Do NOT multiply by 100 here. Wilson Score requires a 0 to 1 proportion.
-    mutate(`Proportion DTA > 4 hours` = case_when(
-      `Total admissions` > 0 ~ `Number of DTA > 4 hours` / `Total admissions`,
-      .default = 0
-    )) %>%
-    
-    mutate(`Estimated deaths per thousand admissions` = case_when(
-      (`Estimated Delay-Related Deaths` != 0 & `Total admissions` != 0) ~ 1000*(`Estimated Delay-Related Deaths`/`Total admissions`),
-      .default = 0)
-    ) %>%
-    # Round volumes, but do not round the proportion (keep precision for CI math)
-    mutate(
-      across(
-        c(`Total admissions`, `Number of DTA > 4 hours`, `Estimated Delay-Related Deaths`),
-        ~ round(.x, 0)
-      )
-    )
-  
-  total_row <- processed_data %>% filter(Trust == "Total")
-  main_data <- processed_data %>%
-    filter(Trust != "Total") %>%
-    arrange(desc(`Estimated deaths per thousand admissions`))
-  
-  bind_rows(total_row, main_data)
-})
-
-top_worsening <- table_data %>%
-  filter(Trend == "▲ Growth") %>%
-  select(
-    -`Total admissions`,
-    -`Number of DTA > 4 hours`,
-    -`Estimated Delay-Related Deaths`,
-    -`Proportion DTA > 4 hours`,
-    -`Estimated deaths per thousand admissions`,
-    -Trend
-  ) %>%
-  arrange(desc(`Percent change (Delay-Related Deaths)`))
-
-top_improving <- table_data %>%
-  filter(Trend == "▼ Decline") %>%
-  select(
-    -`Total admissions`,
-    -`Number of DTA > 4 hours`,
-    -`Estimated Delay-Related Deaths`,
-    -`Proportion DTA > 4 hours`,
-    -`Estimated deaths per thousand admissions`,
-    -Trend
-  ) %>%
-  arrange(`Percent change (Delay-Related Deaths)`)

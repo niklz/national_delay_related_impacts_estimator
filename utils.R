@@ -184,7 +184,7 @@ time_series_plot <- function(data, plot_region, base = 11, wrap = 40) {
       "#e66c25"
     )) +
     coord_cartesian(clip = "off") + 
-    labs(title = str_wrap("Delay-Related Death Rate* per Region", wrap), x = NULL, y = NULL) +
+    labs(title = str_wrap("Region level Delay-Related Deaths per 1,000 admits", wrap), x = NULL, y = NULL) +
     
     theme_minimal(base_size = base) +
     theme(
@@ -326,7 +326,7 @@ funnel_plot <- function(
     ggplot2::scale_alpha_identity(guide = "none") +
     
     ggplot2::labs(
-      title = str_wrap("Delay-Related Death Rate* per Provider", wrap),
+      title = str_wrap("Trust level Delay-Related Deaths per 1,000 admits", wrap),
       x = "Total type-1 A&E admissions",
       y = NULL,
       fill = str_wrap("Mortality risk rate (e.g., 1 in 100 admissions)", 60) 
@@ -428,7 +428,7 @@ choropleth_plot <- function(data, shp, base = 11, wrap = 40) {
       )
     ) +
     labs(
-      title = str_wrap("Delay-Related Death Rate* per ICB / Cluster", wrap),
+      title = str_wrap("ICB level Delay-Related Deaths per 1,000 admits", wrap),
       fill = str_wrap("Mortality risk rate (e.g., 1 in 100 admissions)", 80)
     ) +
     theme_void(base_size = base) +
@@ -588,7 +588,7 @@ reactable_bullet_bar_formatter <- function(
             "position: absolute; left: %s%%; top: -16px; transform: translateX(-50%%); font-size: 12px; font-weight: 700; color: #1e3a8a; z-index: 5; white-space: nowrap;",
             dot_pos
           ),
-          if (is_total) sprintf("National Average %.0f%%", global_pct_raw) else sprintf("%.0f%%", est_pct_raw)
+          if (is_total) sprintf("National average %.0f%%", global_pct_raw) else sprintf("%.0f%%", est_pct_raw)
         ),
         
         # 5. National Benchmark Tick Line
@@ -620,21 +620,43 @@ reactable_bullet_bar_formatter <- function(
 #' Migrated to use safe dataframe contextual matching for robust rendering inside modules.
 #' 
 #' @param max_val The maximum value used to scale the width of the background bar.
-#' @param df The dataframe context being evaluated (resolves Shiny module scoping issues).
+#' @param df The dataframe context being evaluated.
 #' @param column_name The column to check for identifying row roles. Defaults to "Trust".
-#' @param color The hex code for the progress bar color.
+#' @param delayed_col The name of the column containing the delayed volumes to show in brackets.
+#' @param color The hex code for the standard total admissions bar color.
+#' @param delayed_text_color The hex code for the bracketed text (strong red).
 #' @param track_color The hex code for the empty background track color.
-reactable_bar_formatter <- function(max_val, df, column_name = "Trust", color = "#cbd5e1", track_color = "#f1f5f9") {
+reactable_bar_formatter <- function(max_val, 
+                                    df, 
+                                    column_name = "Trust", 
+                                    delayed_col = "Number of DTA > 4 hours", 
+                                    color = "#cbd5e1", 
+                                    delayed_text_color = "#991b1b", 
+                                    track_color = "#f1f5f9") {
+  
   function(value, index) {
     
     # Handle NA and NaN cleanly
-    if (is.na(value) || is.nan(value)) {
-      return("-") 
+    if (is.na(value) || is.nan(value)) return("-") 
+    
+    is_total_row <- df[[column_name]][index] == "Total"
+    delayed_val <- if (!is.null(delayed_col) && delayed_col %in% colnames(df)) df[[delayed_col]][index] else NA
+    
+    # --- Generate the Inner Text HTML ---
+    # Formats as: "Total (Delayed)"
+    if (!is.na(delayed_val)) {
+      cell_text <- tags$span(
+        scales::comma(value, accuracy = 1),
+        tags$span(
+          style = list(color = delayed_text_color, marginLeft = "4px"),
+          paste0("(", scales::comma(delayed_val, accuracy = 1), ")")
+        )
+      )
+    } else {
+      cell_text <- tags$span(scales::comma(value, accuracy = 1))
     }
     
-    # FIX: Dynamically evaluate row lookups based on the passed df context instead of global table_data
-    is_total_row <- df[[column_name]][index] == "Total"
-    
+    # --- Output Total Row (No Bar) ---
     if (is_total_row) {
       return(
         tags$div(
@@ -645,17 +667,20 @@ reactable_bar_formatter <- function(max_val, df, column_name = "Trust", color = 
             width = "100%",
             textAlign = "center"
           ),
-          scales::comma(value, accuracy = 1)
+          cell_text
         )
       )
     }
     
-    # --- Standard Row Rendering (With Progress Bar) ---
-    pct <- min(round((abs(value) / max_val) * 100), 100)
+    # --- Standard Row Rendering (Single Progress Bar) ---
+    pct_total <- min(round((abs(value) / max_val) * 100), 100)
+    
+    # Standard 2-stop gradient
+    bg_style <- sprintf("linear-gradient(90deg, %s %d%%, %s %d%%)", color, pct_total, track_color, pct_total)
     
     tags$div(
       style = list(
-        background = sprintf("linear-gradient(90deg, %s %d%%, %s %d%%)", color, pct, track_color, pct),
+        background = bg_style,
         color = "#1e293b",
         fontWeight = 500,
         borderRadius = "4px",
@@ -663,7 +688,7 @@ reactable_bar_formatter <- function(max_val, df, column_name = "Trust", color = 
         width = "100%",
         textAlign = "center"
       ),
-      scales::comma(value, accuracy = 1)
+      cell_text
     )
   }
 }
@@ -677,7 +702,7 @@ reactable_bar_formatter <- function(max_val, df, column_name = "Trust", color = 
 #' @param colors A vector of hex codes representing the gradient palette.
 #' @param track_color The hex code for the empty background track color.
 reactable_gradient_bar_formatter <- function(max_val, df, column_name = "Trust", 
-                                             colors = c("#e8cec9", "#ddaca3", "#cf8a7e", "#bf685b", "#ad453a", "#991b1b"), 
+                                             colors = c("#e8cec9", "#ddaca3", "#cf8a7e", "#bf685b", "#ad453a"), 
                                              track_color = "#f1f5f9") {
   
   # Create a color mapping function based on the provided palette (0 to 100 range)
@@ -698,7 +723,7 @@ reactable_gradient_bar_formatter <- function(max_val, df, column_name = "Trust",
         tags$div(
           style = list(
             color = "#1e293b",
-            fontWeight = "bold",
+            fontWeight = "600",
             padding = "2px 4px",
             width = "100%",
             textAlign = "center"
@@ -826,7 +851,7 @@ reactable_divergent_bullet_formatter <- function(
             "position: absolute; left: %s%%; top: -16px; transform: translateX(-50%%); font-size: 12px; font-weight: 700; color: #1e3a8a; z-index: 5; white-space: nowrap;",
             dot_pos
           ),
-          if (is_total) sprintf("National Average: %.1f%%", global_pct_raw) else sprintf("%.0f%%", est_pct_raw)
+          if (is_total) sprintf("National average: %.1f%%", global_pct_raw) else sprintf("%.0f%%", est_pct_raw)
         ),
         
         # 5. National Tick Line
@@ -988,7 +1013,7 @@ reactable_rate_gradient_bar_formatter <- function(
         padding = "2px 6px",
         width = "100%",
         textAlign = "center",
-        fontWeight = "normal",
+        fontWeight = "600",
         color = "#1e293b"
       ),
       display_text

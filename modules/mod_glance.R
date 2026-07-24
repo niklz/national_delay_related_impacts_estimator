@@ -111,13 +111,15 @@ glanceUI <- function(id,
           style = "margin: 0; font-size: 16px; color: #334155; line-height: 1.5;",
           "Presented here are the latest (",
           tags$strong(format(report_date, "%B %Y")),
-          ") data for Provider-level acute emergency admissions via type-1 A&E departments, detailing the total volumes of admissions, the proportion of patients waiting over 4 hours for admission since a decision to admit (DTA) is made, and the volumes delayed for over 4 and 12 hours.",
+          ") data for Trust-level acute emergency admissions via type-1 A&E departments, detailing the total volumes of admissions as well as the number and proportion of patients waiting over 4 hours for admission since a decision to admit (DTA) is made.",
           " Beyond operational metrics, we estimate the clinical impact resulting from these delays to admission, specifically we display ",
-          HTML("<strong>Delay-Related Deaths</strong>, representing the statistical excess in mortality linked to boarding over 4-hours in A&E, are presented as both a monthly count and a "),
-          tags$strong("rate per 1,000 admissions", tags$sup("*")),
-          ". Finally, we report the ",
-          tags$strong("3-month trend", tags$sup("†")),
-          " of the Delay-Related Death rate, modelled using regression on seasonally adjusted data."
+          HTML("<strong>Delay-Related Deaths</strong>, representing the statistical excess in mortality linked to boarding over 4-hours in A&E, as both a monthly count and a "),
+          # tags$strong("rate per 1,000 admissions", tags$sup("*")),
+          tags$strong("rate per 1,000 admissions"),
+          ". Further to this, we report the ",
+          tags$strong("12 month trend", tags$sup("†")),
+          " of the Delay-Related Death Rate, modelled on seasonally adjusted data.",
+          "Finally, we report the estimated excess acute bed utilisation associated with admission delays. For example, a value of 50 indicates that, on average, 50 acute beds were occupied over the last month that would otherwise have been available."
         )
       )
     ),
@@ -160,7 +162,8 @@ glanceServer <- function(id) {
         net_delay,
         `Estimated Delay-Related Deaths`,
         `Estimated deaths per thousand admissions`,
-        `Trend`
+        `Trend`,
+        `Estimated excess bed utilisation`
       )
       
       # 1. Separate the data and find the Total row index
@@ -171,11 +174,13 @@ glanceServer <- function(id) {
       max_dtagt4 <- max(valid_rows$`Number of DTA > 4 hours`, na.rm = TRUE)
       max_dtagt12 <- max(valid_rows$`Number of DTA > 12 hours`, na.rm = TRUE)
       max_drd_rate <- max(valid_rows$`Estimated deaths per thousand admissions`, na.rm = TRUE)
+      max_beds <- max(valid_rows$`Estimated excess bed utilisation`, na.rm = TRUE)
       
       clean_pcts <- valid_rows$`Proportion DTA > 4 hours`
       clean_pcts <- clean_pcts[!is.na(clean_pcts) & !is.nan(clean_pcts)]
       max_pct <- max(abs(clean_pcts), na.rm = TRUE)
       
+      # 2. Render reactable using ONLY valid_rows
       # 2. Render reactable using ONLY valid_rows
       reactable(
         valid_rows,
@@ -186,26 +191,14 @@ glanceServer <- function(id) {
         fullWidth = TRUE,
         height = "100%",
         
+        # NOTE: I removed columnGroups entirely!
+        
         theme = reactableTheme(
           headerStyle = list(
             paddingTop = "4px",
             paddingBottom = "4px",
             fontSize = "13px",
-            lineHeight = "1."
-          ),
-          groupHeaderStyle = list(
-            paddingTop = "2px",
-            paddingBottom = "2px",
-            fontSize = "13px",
-            # textTransform = "uppercase",
-            letterSpacing = "0.5px"
-          )
-        ),
-        
-        columnGroups = list(
-          colGroup(
-            name = "Number delayed from DTA",
-            columns = c("Number of DTA > 4 hours", "Number of DTA > 12 hours")
+            lineHeight = "1.2"
           )
         ),
         
@@ -220,18 +213,32 @@ glanceServer <- function(id) {
         
         columns = list(
           Trust = colDef(
-            name = "Provider",
+            name = "Trust",
             align = "left",
             minWidth = 200,
             footer = tags$strong("Total")
           ),
           
           `Total admissions` = colDef(
-            name = "Total admissions",
-            minWidth = 100,
-            cell = reactable_bar_formatter(max_admissions, df = valid_rows),
+            header = tags$span(
+              "Total admissions ",
+              tags$span(
+                style = "color: #991b1b;", 
+                "(number DTA > 4 Hrs)"
+              )
+            ),
+            minWidth = 150, # Widened slightly to accommodate the bracketed string
+            cell = reactable_bar_formatter(
+              max_val = max_admissions, 
+              df = valid_rows, 
+              # delayed_col = "Number of DTA > 4 hours"
+            ),
             footer = function() {
-              fmt <- reactable_bar_formatter(max_admissions, df = display_df)
+              fmt <- reactable_bar_formatter(
+                max_val = max_admissions, 
+                df = display_df, 
+                delayed_col = "Number of DTA > 4 hours"
+              )
               fmt(display_df$`Total admissions`[total_idx], total_idx)
             }
           ),
@@ -257,34 +264,13 @@ glanceServer <- function(id) {
             }
           ),
           
-          # --- NEW: Nested Grouped Columns ---
-          `Number of DTA > 4 hours` = colDef(
-            name = "> 4 Hours",
-            minWidth = 110,
-            cell = reactable_bar_formatter(max_dtagt4, df = valid_rows),
-            footer = function() {
-              val <- display_df$`Number of DTA > 4 hours`[total_idx]
-              if (is.na(val)) return("-")
-              tags$strong(scales::comma(val))
-            }
-          ),
-          
-          `Number of DTA > 12 hours` = colDef(
-            name = "> 12 Hours",
-            minWidth = 110,
-            cell = reactable_bar_formatter(max_dtagt12, df = valid_rows),
-            footer = function() {
-              val <- display_df$`Number of DTA > 12 hours`[total_idx]
-              if (is.na(val)) return("-")
-              tags$strong(scales::comma(val))
-            }
-          ),
-          # ------------------------------------
           
           `Estimated Delay-Related Deaths` = colDef(show = FALSE),
+          `Number of DTA > 4 hours` = colDef(show = FALSE),
+          `Number of DTA > 12 hours` = colDef(show = FALSE),
           
           `Estimated deaths per thousand admissions` = colDef(
-            name = "Estimated Delay-Related Deaths: Rate* (Total)",
+            name = "Estimated Delay-Related Deaths: Per thousand admits (Total)",
             minWidth = 160,
             headerStyle = list(whiteSpace = "normal", wordBreak = "normal", lineHeight = "1.2", paddingBottom = "4px"),
             cell = reactable_rate_gradient_bar_formatter(
@@ -299,7 +285,7 @@ glanceServer <- function(id) {
           ),
           
           Trend = colDef(
-            header = function(value) tags$span("Trend", tags$sup("†"), " of Delay-Related Death Rate*"),
+            header = function(value) tags$span("12 month trend", tags$sup("†")),
             minWidth = 100,
             headerStyle = list(whiteSpace = "normal", wordBreak = "normal", lineHeight = "1.2"),
             cell = function(value, index) {
@@ -323,6 +309,20 @@ glanceServer <- function(id) {
             }
           ),
           
+          `Estimated excess bed utilisation` = colDef(
+            name = "Estimated excess bed utilisation",
+            minWidth = 160,
+            headerStyle = list(whiteSpace = "normal", wordBreak = "normal", lineHeight = "1.2", paddingBottom = "4px"),
+            cell = reactable_gradient_bar_formatter(
+              max_val = max_beds,
+              df = valid_rows,
+              column_name = "Estimated excess bed utilisation"
+            ),
+            footer = function() {
+              fmt <- reactable_rate_gradient_bar_formatter(max_val = max_drd_rate, df = display_df, drd_col = "Estimated Delay-Related Deaths")
+              fmt(display_df$`Estimated deaths per thousand admissions`[total_idx], total_idx)
+            }
+          ),
           expected_dta = colDef(show = FALSE),
           
           net_delay = colDef(

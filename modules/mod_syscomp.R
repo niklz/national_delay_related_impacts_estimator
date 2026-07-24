@@ -23,12 +23,12 @@ sysCompUI <- function(id, SPINNER_TYPE, title) {
           style = "margin: 0; font-size: 16px; color: #334155; line-height: 1.5;",
           "This section displays the estimated",
           tags$strong("Delay-Related Death rate per 1,000 emergency admissions via type-1 A&E departments", tags$sup("*")),
-          " as a time-series chart. This chart can be used to compare any Region/ICB/Provider to the National baseline level via the selectors on the left.",
+          " as a time-series chart. This chart can be used to compare any Region/ICB/Trust to the national averagevia the selectors on the left.",
           "Delays in A&E are shown to increase ",
           tags$strong("acute length of stay"),
           ". A second chart displays the average number of ",
           tags$strong("acute beds"),
-          " in use at any time over the last 12-months attributable solely to admission delays."
+          " in use at any time over the last 12 months attributable solely to admission delays. For example, a value of 50 indicates that, on average, 50 acute beds were occupied over the last month that would otherwise have been available."
         )
       )
     ),
@@ -577,9 +577,9 @@ sysCompServer <- function(id, ts_data, choices_list) {
         coord_cartesian(clip = "off") +
         labs(
           title = if (input$resid == "Residual") {
-            "Monthly Delay-Related Death Rate* residual to national baseline over latest 12-month period"
+            "Monthly Delay-Related Death Rate* residual to national baseline over latest 12 month period"
           } else {
-            "Monthly Delay-Related Death Rate* over latest 12-month period"
+            "Monthly Delay-Related Death Rate* over latest 12 month period"
           },
           x = NULL,
           y = NULL
@@ -738,7 +738,7 @@ sysCompServer <- function(id, ts_data, choices_list) {
         scale_colour_manual(values = bed_palette) +
         scale_y_continuous(limits = c(0, max_y_bed), expand = c(0, 0)) +
         labs(
-          title = "Estimated avoidable acute bed utilisation",
+          title = "Estimated excess acute bed utilisation over the last 12 months",
           x = NULL,
           y = NULL
         ) +

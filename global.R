@@ -57,10 +57,14 @@ source("modules/mod_glance.R")
 source("modules/mod_syscomp.R")
 source("modules/mod_about.R")
 
-# Read data
+# Read data. Set AE_IMPACTS_CSV to a local file (e.g. a pipeline run's
+# output/ae_impacts.csv) to try the app on data that isn't published.
 ae_impacts <- read_csv(
-  "https://raw.githubusercontent.com/niklz/excess_impacts_national/refs/heads/main/data/ae_impacts.csv"
-) %>% 
+  Sys.getenv(
+    "AE_IMPACTS_CSV",
+    "https://raw.githubusercontent.com/niklz/excess_impacts_national/refs/heads/main/data/ae_impacts.csv"
+  )
+) %>%
   filter(!all(tot_ae_adm[period >= max(.$period, na.rm = TRUE) - months(11)] == 0), .by = org)
 
 # long data for time series

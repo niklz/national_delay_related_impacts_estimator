@@ -642,10 +642,15 @@ sysCompServer <- function(id, ts_data, choices_list) {
         )
       }
 
+      # Same 12-month window as the deaths chart beside it
+      max_date <- max(ts_data()$Month_Date, na.rm = TRUE)
+      window_start <- max_date %m-% months(11)
+
       plot_df <- ts_data() %>%
         filter(
           Level == input$geo_level,
-          Group_Name %in% input$selected_entities
+          Group_Name %in% input$selected_entities,
+          Month_Date >= window_start
         ) %>%
         mutate(
           Group_Name = str_trim(str_remove_all(
@@ -659,7 +664,7 @@ sysCompServer <- function(id, ts_data, choices_list) {
         "Please select groups from the selector to produce chart"
       ))
 
-      # Wrap Group_Name string
+      # Mean over the 12 months; wrap Group_Name string
       summary_df <- plot_df %>%
         summarise(
           `Estimated excess bed utilisation` = mean(

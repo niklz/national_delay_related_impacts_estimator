@@ -292,19 +292,6 @@ sysCompServer <- function(id, ts_data, choices_list) {
       pal_vec
     })
 
-
-    # --------------------------------------------------------------------------
-    # 1. INSTANT SELECTIZE CHOICES
-    # --------------------------------------------------------------------------
-    observeEvent(input$geo_level, {
-      current_choices <- choices_list[[input$geo_level]]
-      shinyWidgets::updateVirtualSelect(
-        session = session,
-        inputId = "selected_entities",
-        choices = current_choices
-      )
-    })
-
     # Shared graphic configurations (Your exact theme variables)
     axis_shade <- "grey40"
     col_width <- 20

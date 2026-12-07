@@ -16,19 +16,8 @@ dashboardUI <- function(id, min_date, max_date, SPINNER_TYPE, title) {
         style = "padding: 0.75rem 1rem;", # Snug padding (Top/Bottom, Left/Right)
 
         tags$p(
-          style = "margin: 0; font-size: 16px; color: #334155; line-height: 1.5;",
-          "This section displays the ",
-          tags$strong("Delay-Related Death"),
-          tags$strong(
-            " rate per 1,000 emergency admissions via type-1 A&E departments", tags$sup("*")
-          ),
-          " at 3 operational levels: a ",
-          tags$strong("Regional"),
-          " time-series, a geospatial distribution at ",
-          tags$strong("ICB / Cluster level"),
-          ", and a funnel plot at ",
-          tags$strong("Trust level"),
-          ". Chart views can be modified using the selectors at the bottom of the page.",
+          style = "margin: 0; font-size: 16px; color: #334155; line-height: 1.2;",
+          "Estimated delay-related deaths are provided at a Regional, ICB, and Trust level. Chart views can be modified using the selectors at the bottom of the page."
         )
       )
     ),
@@ -68,6 +57,7 @@ dashboardUI <- function(id, min_date, max_date, SPINNER_TYPE, title) {
           #   )
           div(
             class = "slider-breathing-room",
+            tags$head(tags$style(HTML(".slider-breathing-room .irs-grid-text:last-of-type { display: none !important; }"))),
             sliderInput(
               inputId = ns("ts_date_slider"),
               label = "Select time-series window:",

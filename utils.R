@@ -44,6 +44,35 @@ round_denom <- function(val, round = 25) {
   return(rounded_denom)
 }
 
+
+auto_map_breaks <- function(max_groups = 5) {
+  function(limits) {
+    # Auto-detect if raw values are small decimals (e.g., 0.0012 instead of 1.2)
+    is_decimal <- max(limits, na.rm = TRUE) < 1
+    mult <- if (is_decimal) 1000 else 1
+    
+    lims <- limits * mult
+    span <- diff(lims)
+    
+    # Minimum step size to stay under max_groups
+    min_step <- span / max_groups
+    
+    # Candidate steps on per-thousand scale (halves & integers)
+    candidate_steps <- c(0.5, 1, 2, 2.5, 5, 10, 20, 50)
+    valid_steps <- candidate_steps[candidate_steps >= min_step]
+    step <- if (length(valid_steps) > 0) min(valid_steps) else ceiling(min_step)
+    
+    # Snap OUTWARD so data is 100% enclosed (e.g., 0 to 10)
+    start_val <- floor(lims[1] / step) * step
+    end_val   <- ceiling(lims[2] / step) * step
+    
+    brks <- seq(start_val, end_val, by = step)
+    
+    # Return breaks in raw ggplot units
+    return(brks / mult)
+  }
+}
+
 # ==========================================
 # PLOT FUNCTIONS
 # ==========================================
@@ -333,13 +362,16 @@ funnel_plot <- function(
     ) +
     
     ggplot2::scale_fill_stepsn(
-      n.breaks = 5,
+      breaks = auto_map_breaks(max_groups = 5),
+      limits = function(l) range(auto_map_breaks(max_groups = 5)(l)),
       colors = as.character(base_colors),
+      oob = scales::squish,
       labels = per_k_labeller,
-      limits = c(0, y_limit), 
+      # limits = c(0, y_limit), 
       guide = ggplot2::guide_colorsteps(
         title.position = "top", even.steps = TRUE, show.limits = FALSE,
-        barheight = unit(0.04, 'npc'), barwidth = unit(0.75, 'npc')
+        barheight = unit(0.04, 'npc'),
+        barwidth = unit(0.8, 'npc')
       )
     ) +
     ggplot2::theme_minimal(base_size = base) +
@@ -349,7 +381,10 @@ funnel_plot <- function(
       axis.title.y = element_text(vjust = 2.5, margin = margin(r = 10)),
       legend.position = "bottom",
       legend.title = element_text(hjust = 0.5, size = base * 0.9),
-      legend.text = element_text(size = base * 0.8)
+      legend.text = element_text(size = base * 0.8),
+      legend.key.width = unit(1, "npc"),
+      legend.margin = margin(t = 0, r = 0, b = 0, l = 0),
+      legend.box.margin = margin(t = 5, r = 0, b = 0, l = 0)
     )
 
   # 6. Axis Configurations
@@ -404,7 +439,10 @@ choropleth_plot <- function(data, shp, base = 11, wrap = 40) {
 
   # base_colors <- paletteer::paletteer_d("beyonce::X41", direction = -1)
   base_colors <- monochromeR::generate_palette(colour = "#991b1b", 5, modification = "go_lighter") %>% rev()
-  rate_breaks <- c(1 / 400, 1 / 200, 1 / 150, 1 / 100, 1 / 75, 1 / 50)
+  # rate_breaks <- c(1 / 400, 1 / 200, 1 / 150, 1 / 100, 1 / 75, 1 / 50)
+  
+  data_range <- range(1 / plot_data$denom, na.rm = TRUE)
+
 
   p <- ggplot(plot_data, aes(fill = 1 / denom)) +
     geom_sf_interactive(
@@ -413,18 +451,20 @@ choropleth_plot <- function(data, shp, base = 11, wrap = 40) {
       linewidth = 0.3
     ) +
     scale_fill_stepsn(
-      n.breaks = 5,
+      breaks = auto_map_breaks(max_groups = 5),
+      limits = function(l) range(auto_map_breaks(max_groups = 5)(l)),
       colors = as.character(base_colors),
       # breaks = rate_breaks,
       # values = scales::rescale(rate_breaks),
       labels = per_k_labeller,
+      oob = scales::squish,
       # limits = range(rate_breaks),
       guide = guide_colorsteps(
         even.steps = FALSE,
         show.limits = FALSE,
         title.position = "top",
         barheight = unit(0.04, 'npc'),
-        barwidth = unit(0.85, 'npc')
+        barwidth = unit(0.8, 'npc')
       )
     ) +
     labs(
@@ -441,7 +481,10 @@ choropleth_plot <- function(data, shp, base = 11, wrap = 40) {
         # face = "bold",
         size = base * 0.9
       ),
-      legend.text = element_text(size = base * 0.8)
+      legend.text = element_text(size = base * 0.8),
+      legend.key.width = unit(1, "npc"),
+      legend.margin = margin(t = 0, r = 0, b = 0, l = 0),
+      legend.box.margin = margin(t = 5, r = 0, b = 0, l = 0)
     )
   p
 }
@@ -986,13 +1029,13 @@ reactable_rate_gradient_bar_formatter <- function(
     formatted_rate <- sprintf("%.1f", value)
     
     display_text <- if (is.na(drd_value)) {
-      tags$span(formatted_rate)
+      tags$span(style = list(color = "#000000"), formatted_rate)
     } else {
       formatted_bracket <- scales::comma(round(drd_value))
       
       tags$span(
         tags$span(formatted_rate),
-        tags$span(style = list (color = "#505C6F"),
+        tags$span(style = list (color = "#0D2C4B"),
         " (",
         tags$span(
           style = list(
@@ -1014,7 +1057,7 @@ reactable_rate_gradient_bar_formatter <- function(
             fontWeight = "bold",
             padding = "2px 6px",
             textAlign = "center",
-            color = "#1e293b"
+            color = "#0A2540"
           ),
           display_text
         )

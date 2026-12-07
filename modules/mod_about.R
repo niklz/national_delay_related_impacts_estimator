@@ -15,23 +15,22 @@ aboutUI <- function(id, title_1, title_2, title_3) {
       ),
       tags$p(
         style = "font-size: 1.1rem; line-height: 1.6; margin-bottom: 20px;",
-        "Studies have indicated that crowding and delays within A&E departments is associated with patient harm. Boarding is the practice of holding patients in the A&E department while they wait for an impatient bed and represents a clinically unproductive delay."
+        "Studies have indicated that delays to the admission of patients from A&E departments ('boarding') is associated with patient harm and inefficient healthcare operation."
       ),
       tags$p(
         style = "font-size: 1.1rem; line-height: 1.6; margin-bottom: 20px;",
-        "This dashboard estimates the excess clinical impacts associated with prolonged boarding times, highlighting the 'hidden' costs of admission bottlenecks. ",
-        "Estimates of these impacts are produced by applying the risk associations established by ",
+        "This dashboard estimates the delay/boarding-related impacts using the findings of  ",
         HTML('<a href="https://doi.org/10.1136/emermed-2025-214983" target="_blank" style="color: #003087; text-decoration: underline;">Howlett et al.</a>,'),
-        " utilising robust statistical modeling that controls for patient demographics, arrival times, and other sources of delays to emergency admissions. This study found that ",
+        " which used robust statistical modelling controlling for patient demographics, arrival times, and other sources of delays to emergency admissions. This study found that  ",
         tags$strong("each additional 4 hours of boarding time was associated with an extra 8.6 hours of inpatient length of stay and an 8.4% increase in the odds of 30-day mortality."),
-        " While the original study focused exclusively on medical patients, our additional modeling confirms that this association is at least as strong across the all-specialty cohort covered in this report."
+        " While the original study focused exclusively on medical admissions, further analysis has demonstrated the associations are at least as strong across non-medical admissions. This dashboard accounts for medical and non-medical ED admissions."
       ),
       
       tags$hr(style = "margin: 30px 0;"),
       
       # Section 2: Data & Metrics
       tags$h3(
-        "Data sources & metrics",
+        "Data sources",
         style = "font-weight: bold; margin-bottom: 15px;"
       ),
       tags$p(
@@ -42,23 +41,9 @@ aboutUI <- function(id, title_1, title_2, title_3) {
           target = "_blank",
           tags$strong("NHS England Statistics"),
           style = "color: #003087; text-decoration: underline;"
-        ),
-        ". We report two distinct measures of delay-related harm:"
-      ),
-      
-      # Bulleted metrics section to utilize extra vertical space beautifully
-      tags$ul(
-        style = "font-size: 1.1rem; line-height: 1.7; padding-left: 20px;",
-        tags$li(
-          style = "margin-bottom: 12px;",
-          tags$strong("Delay-Related Deaths (DRD): "),
-          "The estimated increase in mortality statistically linked to admission delays, both in raw count and normalised as a rate per 1,000 Type-1 A&E admissions to adjust for hospital size differences."
-        ),
-        tags$li(
-          tags$strong("Excess Length of Stay (LOS): "),
-          "The additional in-hospital stay due to initial A&E bottlenecks, accumulated over all admissions and scaled to represent the number of excess acute beds in continuous use over the selected period."
         )
       ),
+      
       tags$p(
         style = "font-size: 1.1rem; line-height: 1.6; margin-bottom: 20px;",
         tags$strong("All the data-processing and calculation steps for these metrics can be found on ",
@@ -73,37 +58,6 @@ aboutUI <- function(id, title_1, title_2, title_3) {
       
       tags$hr(style = "margin: 30px 0;"),
       
-      # Section 3: Dashboard Architecture
-      tags$h3(
-        "Contents",
-        style = "font-weight: bold; margin-bottom: 15px;"
-      ),
-      tags$h5(
-        title_1, # Replace with actual variable/text if needed
-        style = "font-weight: bold; margin-bottom: 15px;"
-      ),
-      tags$p(
-        style = "font-size: 1.1rem; line-height: 1.6; margin-bottom: 20px;",
-        "A tabular overview of A&E admission volumes and delays data across England for the latest month. Trust level admission throughput performance is displayed by computing excess delays versus the number expected given the national delay rate. The total DRD and DRD rate per 1,000 admissions is shown, highlighting the clinical impact of A&E performance. The 12 month trend of the DRD rate is displayed, modelled first using an ", tags$strong("STL (Seasonal and Trend decomposition using LOESS)"), " model to deseasonalise the data. To quantify improving or deteriorating Trusts, the methodology employs a non-parametric Mann-Kendall test and Sen's Slope to detect robust monotonic trends, alongside strict statistical guardrails, including historical baseline comparisons and volatility filters, to ensure only true structural changes are flagged."
-      ),
-      tags$h5(
-        title_2, # Replace with actual variable/text if needed
-        style = "font-weight: bold; margin-bottom: 15px;"
-      ),
-      tags$p(
-        style = "font-size: 1.1rem; line-height: 1.6; margin-bottom: 20px;",
-        "Visualises DRD via adjustable regional time-series for seasonal analysis, spatial heatmaps for ICB/Cluster hotspot detection, and a Trust level funnel plot. The funnel utilises an ", tags$strong("overdispersed binomial distribution (inflation factor of 3)"), " to separate true performance outliers from expected statistical noise."
-      ),
-      tags$h5(
-        title_3, # Replace with actual variable/text if needed
-        style = "font-weight: bold; margin-bottom: 15px;"
-      ),
-      tags$p(
-        style = "font-size: 1.1rem; line-height: 1.6; margin-bottom: 20px;",
-        "Allows users to isolate and side-by-side compare up to 5 Regions, ICBs, or Trusts over a longitudinal 12-month window. This view compares both the raw DRD and the estimated number of acute hospital beds lost to A&E boarding delays, quantifying the operational impact and failure-demand arising from issues in A&E."
-      ),
-      
-      tags$hr(style = "margin: 30px 0;"),
       
       # Section 4: Author & Contact
       tags$div(
@@ -164,7 +118,7 @@ aboutUI <- function(id, title_1, title_2, title_3) {
           tags$p(
             style = "font-size: 1.1rem; margin-bottom: 8px;",
             icon("envelope", style = "margin-right: 10px; color: #003087;"),
-            tags$strong("Dr. Nick Howlett"), " (Lead analyst): ",
+            tags$strong("Dr. Nick Howlett"), " (Lead Analyst): ",
             tags$a(
               href = "mailto:nick.howlett5@nhs.net",
               "nick.howlett5@nhs.net",
@@ -176,7 +130,7 @@ aboutUI <- function(id, title_1, title_2, title_3) {
           tags$p(
             style = "font-size: 1.1rem; margin-bottom: 8px;",
             icon("envelope", style = "margin-right: 10px; color: #003087;"),
-            tags$strong("Dr. Rich Wood"), " (Analytial supervior): ",
+            tags$strong("Dr. Rich Wood"), " (Analytial Supervior): ",
             tags$a(
               href = "mailto:analyst.email@nhs.net",
               "richard.wood16@nhs.net",
@@ -188,7 +142,7 @@ aboutUI <- function(id, title_1, title_2, title_3) {
           tags$p(
             style = "font-size: 1.1rem; margin-bottom: 15px;",
             icon("envelope", style = "margin-right: 10px; color: #003087;"),
-            tags$strong("Dr. James Cameron"), " (A&E consultant & clinical lead): ",
+            tags$strong("Dr. James Cameron"), " (Emergency Medicine Consultant): ",
             tags$a(
               href = "mailto:clinical.lead@nhs.net",
               "James.Cameron@nbt.nhs.uk",

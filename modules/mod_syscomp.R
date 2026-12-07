@@ -20,15 +20,8 @@ sysCompUI <- function(id, SPINNER_TYPE, title) {
         style = "padding: 0.75rem 1rem;", # Snug padding (Top/Bottom, Left/Right)
         
         tags$p(
-          style = "margin: 0; font-size: 16px; color: #334155; line-height: 1.5;",
-          "This section displays the estimated",
-          tags$strong("Delay-Related Death rate per 1,000 emergency admissions via type-1 A&E departments", tags$sup("*")),
-          " as a time-series chart. This chart can be used to compare any Region/ICB/Trust to the national averagevia the selectors on the left.",
-          "Delays in A&E are shown to increase ",
-          tags$strong("acute length of stay"),
-          ". A second chart displays the average number of ",
-          tags$strong("acute beds"),
-          " in use at any time over the last 12 months attributable solely to admission delays. For example, a value of 50 indicates that, on average, 50 acute beds were occupied over the last month that would otherwise have been available."
+          style = "margin: 0; font-size: 16px; color: #334155; line-height: 1.2;",
+          "Estimated delay-related deaths and excess acute bed utilisation are provided at the chosen granularity and according to selections made using the drop-downs on the left."
         )
       )
     ),

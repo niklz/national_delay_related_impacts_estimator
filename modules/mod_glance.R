@@ -107,19 +107,22 @@ glanceUI <- function(id,
       card_body(
         fill = FALSE,
         style = "padding: 0.75rem 1rem;",
-        tags$p(
-          style = "margin: 0; font-size: 16px; color: #334155; line-height: 1.5;",
-          "Presented here are the latest (",
-          tags$strong(format(report_date, "%B %Y")),
-          ") data for Trust-level acute emergency admissions via type-1 A&E departments, detailing the total volumes of admissions as well as the number and proportion of patients waiting over 4 hours for admission since a decision to admit (DTA) is made.",
-          " Beyond operational metrics, we estimate the clinical impact resulting from these delays to admission, specifically we display ",
-          HTML("<strong>Delay-Related Deaths</strong>, representing the statistical excess in mortality linked to boarding over 4-hours in A&E, as both a monthly count and a "),
-          # tags$strong("rate per 1,000 admissions", tags$sup("*")),
-          tags$strong("rate per 1,000 admissions"),
-          ". Further to this, we report the ",
-          tags$strong("12-month trend", tags$sup("†")),
-          " of the Delay-Related Death Rate, modelled on seasonally adjusted data.",
-          "Finally, we report the ", tags$strong("estimated excess acute bed utilisation", tags$sup("*"))," associated with admission delays. For example, a value of 50 indicates that, on average, 50 acute beds were occupied over the last month that would otherwise have been available."
+        
+        
+        tags$div(
+          style = "margin: 0; font-size: 16px; color: #334155; line-height: 1.2;",
+          tags$p(
+            "This dashboard reports on Type 1 A&E admissions and delays (measured from the Decision to Admit to the ultimate admission). Data is publicly available and sourced from NHS England. It also displays the estimated clinical impacts of these delays, specifically delay-related deaths (30-day mortality risk) and excess bed utilisation associated with delays exceeding 4 hours, based on research published in the Emergency Medicine Journal (BMJ).",
+            "See the 'About' tab for more information on the paper and source data."
+          ),
+          tags$div(
+            style = "margin-top: 8px; line-height: 1.3;",
+            tags$sup("†"), "The trend in delay-related deaths (per 1,000 admissions) is based on the last 12 months of data, seasonally adjusted."
+          ),
+          tags$div(
+            style = "margin-top: 4px; line-height: 1.3;",
+            tags$sup("*"), "Excess bed utilisation is the average number of acute beds utilised at any time as a result of A&E admission delays (e.g., a value of 50 means an average of 50 acute beds were occupied over the last month that wouldn't have been needed without delays)."
+          )
         )
       )
     ),
@@ -289,12 +292,12 @@ glanceServer <- function(id) {
           `Number of DTA > 12 hours` = colDef(show = FALSE),
           
           `Estimated deaths per thousand admissions` = colDef(
-            header = tags$span(
+            header = tags$span(#style = list(color = "#000000"),
               "Estimated delay-related deaths per 1,000 admissions ",
               # Secondary Subtitle Line (Bracketed Context)
               tags$span(
                 style = list(
-                  color = "#505C6F" # Outer parentheses match the main text color
+                  color = "#0D2C4B" # Outer parentheses match the main text color
                   # whiteSpace = "nowrap" # Prevents brackets from breaking onto separate lines
                 ),
                 "(",

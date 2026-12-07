@@ -233,10 +233,40 @@ time_series_plot <- function(data, plot_region, base = 11, wrap = 40) {
 }
 
 
+#' Funnel plot control limits around a national rate
+#'
+#' @param mu National rate (deaths per admission) the limits are centred on.
+#' @param x_max Largest admissions count to draw the limits to.
+#' @return list(lines, ribbons): upper limits per sigma, and zebra stripes.
+funnel_limits <- function(
+  mu,
+  x_max,
+  sigmas = FUNNEL_SIGMAS,
+  over_dispersion = FUNNEL_OVERDISPERSION,
+  n = 1000
+) {
+  # Log-spaced: denser at small volumes, where the limits curve most
+  x <- 10^seq(0, log10(x_max), length.out = n)
+  se <- sqrt(over_dispersion) * sqrt(mu * (1 - mu) / x)
+  limit <- function(z) pmin(1, pmax(0, mu + z * se))
+
+  lines <- purrr::map_df(sigmas, function(z) {
+    tibble(tot_ae_adm = x, upper = limit(z), sigma = as.character(z), z_val = z)
+  })
+  stripes <- if (length(sigmas) >= 2) seq(1, length(sigmas) - 1, by = 2) else integer()
+  ribbons <- purrr::map_df(stripes, function(i) {
+    tibble(
+      tot_ae_adm = x,
+      ymin = limit(sigmas[i]),
+      ymax = limit(sigmas[i + 1]),
+      group_id = paste0(sigmas[i], "-", sigmas[i + 1])
+    )
+  })
+  list(lines = lines, ribbons = ribbons)
+}
+
 funnel_plot <- function(
   data,
-  precomputed_lines = NULL,    # <-- NEW: Pass from global.R
-  precomputed_ribbons = NULL,  # <-- NEW: Pass from global.R
   base = 11,
   wrap = 40,
   log_x = FALSE,
@@ -287,30 +317,31 @@ funnel_plot <- function(
   y_limit <- max(max(plot_data$rate, na.rm = TRUE) * 1.2, 0.02)
   x_limit_extended <- x_max * 1.02
 
-  # ============================================================================
-  # REMOVED: tidyr::crossing(), x_seq generation, and mathematical loop equations!
-  # ============================================================================
+  # Control limits centred on this month's national rate, mu
+  limits <- funnel_limits(mu, x_limit_extended)
+  limit_lines <- limits$lines
+  limit_ribbons <- limits$ribbons
 
   # 3. Canvas Assembly Pipeline
   # base_colors <- paletteer::paletteer_d("beyonce::X41", direction = -1)
   base_colors <- monochromeR::generate_palette(colour = "#991b1b", 5, modification = "go_lighter") %>% rev()
   p <- ggplot2::ggplot(plot_data, ggplot2::aes(x = tot_ae_adm, y = rate))
 
-  # Use the pre-computed ribbons directly from global.R
-  if (zebra && !is.null(precomputed_ribbons) && nrow(precomputed_ribbons) > 0) {
+  # Zebra stripes between control limits (off by default)
+  if (zebra && !is.null(limit_ribbons) && nrow(limit_ribbons) > 0) {
     p <- p +
       ggplot2::geom_ribbon(
-        data = precomputed_ribbons,
+        data = limit_ribbons,
         ggplot2::aes(x = tot_ae_adm, ymin = ymin, ymax = ymax, group = group_id),
         inherit.aes = FALSE, fill = "grey40", alpha = 0.05
       )
   }
 
-  # 4. Background lines (Half sigmas) using pre-computed global data
-  if (!is.null(precomputed_lines)) {
+  # 4. Background lines (half sigmas)
+  if (!is.null(limit_lines)) {
     p <- p +
       ggplot2::geom_line(
-        data = dplyr::filter(precomputed_lines, z_val %% 1 != 0), 
+        data = dplyr::filter(limit_lines, z_val %% 1 != 0), 
         ggplot2::aes(x = tot_ae_adm, y = upper, group = sigma),
         color = "grey50", linetype = "dashed", alpha = 0.4, inherit.aes = FALSE
       )
@@ -318,11 +349,11 @@ funnel_plot <- function(
   
   p <- p + ggplot2::geom_hline(yintercept = mu, color = "steelblue", alpha = 0.5)
 
-  # 5. Textpath Lines (Full sigmas) using pre-computed global data
-  if (requireNamespace("geomtextpath", quietly = TRUE) && !is.null(precomputed_lines)) {
+  # 5. Labelled control limits (whole sigmas)
+  if (requireNamespace("geomtextpath", quietly = TRUE) && !is.null(limit_lines)) {
     p <- p + 
       geomtextpath::geom_textline(
-        data = dplyr::filter(precomputed_lines, z_val %% 1 == 0), 
+        data = dplyr::filter(limit_lines, z_val %% 1 == 0), 
         ggplot2::aes(x = tot_ae_adm, y = upper, group = sigma, label = paste0(z_val, "σ")),
         color = "grey50", linetype = "dashed", alpha = 0.4, textcolour = "black",
         size = base * 0.75 / 2.83464, linewidth = 0.5, 

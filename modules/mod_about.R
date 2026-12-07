@@ -130,9 +130,9 @@ aboutUI <- function(id, title_1, title_2, title_3) {
           tags$p(
             style = "font-size: 1.1rem; margin-bottom: 8px;",
             icon("envelope", style = "margin-right: 10px; color: #003087;"),
-            tags$strong("Dr. Rich Wood"), " (Analytial Supervior): ",
+            tags$strong("Dr. Rich Wood"), " (Analytical Supervisor): ",
             tags$a(
-              href = "mailto:analyst.email@nhs.net",
+              href = "mailto:richard.wood16@nhs.net",
               "richard.wood16@nhs.net",
               style = "color: #003087; text-decoration: underline;"
             )
@@ -144,7 +144,7 @@ aboutUI <- function(id, title_1, title_2, title_3) {
             icon("envelope", style = "margin-right: 10px; color: #003087;"),
             tags$strong("Dr. James Cameron"), " (Emergency Medicine Consultant): ",
             tags$a(
-              href = "mailto:clinical.lead@nhs.net",
+              href = "mailto:James.Cameron@nbt.nhs.uk",
               "James.Cameron@nbt.nhs.uk",
               style = "color: #003087; text-decoration: underline;"
             )

@@ -720,8 +720,8 @@ sysCompServer <- function(id, ts_data, choices_list) {
             x = Group_Name,
             col = Group_Name
           ),
-          label = fontawesome("fa-bed"),
-          family = "fontawesome-webfont",
+          label = BED_ICON,
+          family = ICON_FONT,
           vjust = -0.5,
           hjust = 0.5,
           size = 1.5 * geom_text_size,
@@ -735,7 +735,7 @@ sysCompServer <- function(id, ts_data, choices_list) {
           x = NULL,
           y = NULL
         ) +
-        theme_minimal(base_family = "open_sans", base_size = b_s) +
+        theme_minimal(base_size = b_s) +
         theme(
           plot.margin = aligned_margin,
           

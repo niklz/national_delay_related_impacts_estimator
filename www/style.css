@@ -1,3 +1,9 @@
+/* Icon font for the bed chart (FontAwesome 4.7, SIL OFL 1.1); see global.R */
+@font-face {
+    font-family: "fontawesome-webfont";
+    src: url("fonts/fontawesome-webfont.ttf") format("truetype");
+}
+
 /* ==============================================================================
    1. LAYOUT & STRUCTURAL SPACING
    ============================================================================== */

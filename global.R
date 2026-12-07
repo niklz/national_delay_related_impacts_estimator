@@ -1,27 +1,21 @@
 library(shiny)
 library(bslib)
-library(tidyverse)
-library(ggplot2)
-library(patchwork)
-library(magrittr)
-library(scales)
+library(dplyr)
+library(readr)
 library(stringr)
 library(lubridate)
+library(ggplot2)
+library(patchwork)
+library(scales)
 library(ggiraph)
 library(sf)
 library(shinycssloaders)
 library(shinyWidgets)
-require(rmapshaper)
-require(ggrepel)
+library(ggrepel) # needed by ggiraph::geom_text_repel_interactive
 library(geomtextpath)
 library(reactable)
 library(htmltools)
-library(emojifont)
 library(ggtext)
-library(paletteer)
-library(ggh4x)
-library(bsicons)
-library(showtext)
 
 
 
@@ -40,10 +34,18 @@ PANEL_TITLE_1 <- "At a glance"
 PANEL_TITLE_2 <- "Region/ICB/Trust breakdown"
 PANEL_TITLE_3 <- "Select & compare"
 
-# ggplot2 font
-font_add_google("Open Sans", "open_sans")
-showtext_auto()
-theme_set(theme_minimal(base_family = "open_sans"))
+# Chart fonts. girafe() draws text in Liberation Sans by default and serves
+# that font to the browser itself, so charts keep real (selectable,
+# screen-readable) SVG text and nothing is downloaded at startup.
+theme_set(theme_minimal())
+
+# The bed icon is a FontAwesome 4 glyph. Register the font file so girafe can
+# measure it; www/style.css serves the same file to the browser.
+ICON_FONT <- "fontawesome-webfont"
+BED_ICON <- "" # fa-bed
+if (!ICON_FONT %in% systemfonts::registry_fonts()$family) {
+  systemfonts::register_font(ICON_FONT, plain = "www/fonts/fontawesome-webfont.ttf")
+}
 
 # ggiraph tooltip
 tooltip_css <- "background-color:white;color:black;padding:8px 12px;border-radius:4px;font-family:Inter,sans-serif;font-size:1rem;box-shadow:0 2px 8px rgba(0,0,0,0.15);border:1px solid #e9ecef;"

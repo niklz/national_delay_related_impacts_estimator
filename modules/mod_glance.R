@@ -328,6 +328,26 @@ glanceServer <- function(id) {
           
           Trend = colDef(
             header = function(value) tags$span("Trend", tags$sup("†")),
+            # Dropdown of the trend labels instead of a free-text filter
+            filterInput = function(values, name) {
+              trend_order <- c("Growth", "Decline", "Stable", "High Volatility", "Insufficient Data", "Low Baseline")
+              present <- unique(na.omit(values))
+              present <- present[order(match(sub("^\\S+\\s+", "", present), trend_order))]
+              tags$select(
+                onchange = sprintf(
+                  "Reactable.setFilter('%s', '%s', event.target.value || undefined)",
+                  session$ns("overview_table"), name
+                ),
+                "aria-label" = "Filter Trend",
+                class = "rt-filter", # same look as the other filter boxes
+                style = "width: 100%;",
+                tags$option(value = "", "All"),
+                lapply(present, tags$option)
+              )
+            },
+            filterMethod = JS("function(rows, columnId, filterValue) {
+              return rows.filter(function(row) { return row.values[columnId] === filterValue })
+            }"),
             minWidth = 100,
             headerStyle = list(whiteSpace = "normal", wordBreak = "normal", lineHeight = "1.2"),
             cell = function(value, index) {

@@ -218,7 +218,7 @@ aboutUI <- function(id, title_1, title_2, title_3) {
           tags$div(
             about_h4("2. Delay-related deaths"),
             about_p(
-              "In the research, waiting more than 4 hours was associated with 29% higher odds of death within 30 days (an odds ratio of 1.29). Combined with the baseline rate (5.3% of patients admitted within 4 hours of the decision to admit died within 30 days), that effect size means one additional death for every 69 patients who waited over 4 hours (the 'number needed to harm', as published in the research). So:"
+              "In the research, waiting more than 4 hours was associated with 29% higher odds of death within 30 days (an odds ratio of 1.29). Combined with the baseline rate (5.3% of patients admitted within 4 hours of the decision to admit died within 30 days), that effect size means one additional death for every 69 patients who waited over 4 hours (the 'number needed to harm'). So:"
             ),
             about_formula("Delay-related deaths = patients delayed over 4 hours ÷ 69"),
 
@@ -248,8 +248,8 @@ aboutUI <- function(id, title_1, title_2, title_3) {
               "The trend uses each trust's delay-related deaths per 1,000 admissions. The trust's typical seasonal pattern is removed, then the last 12 months are tested for a steady rise or fall, using a method robust to outliers. A trust is labelled as growing or declining only if the change is consistent and statistically significant, amounts to at least 2.5% of its rate a month and at least 1 per 1,000 admissions a year, and has taken its rate outside its usual range from earlier years. Otherwise it is deemed stable."
             ),
             about_p(
-              "No trend is given for trusts with fewer than 50 patients delayed over 4 hours a month (Low Baseline), 48 months of data or fewer (Insufficient Data), or very erratic monthly figures (High Volatility)."
-            ),
+              "No trend is given for trusts with fewer than 50 patients delayed over 4 hours a month, 48 months of data or fewer, or very erratic monthly figures."
+            )
 
           ),
           tags$div(
@@ -263,7 +263,7 @@ aboutUI <- function(id, title_1, title_2, title_3) {
               tags$li("only Type 1 A&E admissions are counted.")
             ),
             about_p(
-              "The effect sizes themselves (69 and 27.2 hours) are the research's central estimates, and each has a margin of uncertainty. So the figures are best read as conservative estimates of the scale of harm, not exact counts."
+              "The effect sizes themselves (69 and 27.2 hours) are the research's central estimates, and each has a margin of uncertainty."
             )
           )
         )

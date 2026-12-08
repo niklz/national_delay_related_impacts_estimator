@@ -117,7 +117,8 @@ glanceUI <- function(id,
           ),
           tags$div(
             style = "margin-top: 8px; line-height: 1.3;",
-            tags$sup("†"), "The trend in delay-related deaths (per 1,000 admissions) is based on the last 12 months of data, seasonally adjusted."
+            # Describes the trend rule in excess_impacts_national's classify_trends()
+            tags$sup("†"), "The trend is based on delay-related deaths per 1,000 admissions over the last 12 months, with the usual seasonal pattern removed. ▲/▼ means the rate has risen or fallen steadily, by at least 1 per 1,000 a year, to outside its usual range from earlier years. This allows for testing every trust at once. ■ means no such change. No trend is given for trusts with fewer than 50 delayed admissions a month, 48 months of data or less, or very erratic monthly figures."
           ),
           tags$div(
             style = "margin-top: 4px; line-height: 1.3;",

@@ -112,13 +112,13 @@ glanceUI <- function(id,
         tags$div(
           style = "margin: 0; font-size: 16px; color: #334155; line-height: 1.2;",
           tags$p(
-            "This dashboard reports on Type 1 A&E admissions and delays (measured from the Decision to Admit to the ultimate admission). Data is publicly available and sourced from NHS England. It also displays the estimated clinical impacts of these delays, specifically delay-related deaths (30-day mortality risk) and excess bed utilisation associated with delays exceeding 4 hours, based on research published in the Emergency Medicine Journal (BMJ).",
+            "Type 1 A&E admissions and delays (measured from the Decision to Admit to the ultimate admission), from NHS England data. Estimated clinical impacts of these delays, specifically delay-related deaths (30-day mortality risk) and excess bed utilisation associated with delays exceeding 4 hours, are also displayed, based on research published in the Emergency Medicine Journal (BMJ).",
             "See the 'About' tab for more information on the paper and source data."
           ),
           tags$div(
             style = "margin-top: 8px; line-height: 1.3;",
             # Describes the trend rule in excess_impacts_national's classify_trends()
-            tags$sup("†"), "The trend is based on delay-related deaths per 1,000 admissions over the last 12 months, with the usual seasonal pattern removed. ▲/▼ means the rate has risen or fallen steadily, by at least 1 per 1,000 a year, to outside its usual range from earlier years. This allows for testing every trust at once. ■ means no such change. No trend is given for trusts with fewer than 50 delayed admissions a month, 48 months of data or less, or very erratic monthly figures."
+            tags$sup("†"), "The trend of delay-related deaths per 1,000 admissions, last 12 months, seasonally adjusted. ▲/▼: a steady rise or fall of at least 1 per 1,000 a year, beyond the usual range of earlier years; ■: no such change."
           ),
           tags$div(
             style = "margin-top: 4px; line-height: 1.3;",

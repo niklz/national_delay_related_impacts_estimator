@@ -333,16 +333,18 @@ glanceServer <- function(id) {
               trend_order <- c("Growth", "Decline", "Stable", "High Volatility", "Insufficient Data", "Low Baseline")
               present <- unique(na.omit(values))
               present <- present[order(match(sub("^\\S+\\s+", "", present), trend_order))]
+              # Colour each option, and the box itself, as the table colours the label
               tags$select(
                 onchange = sprintf(
-                  "Reactable.setFilter('%s', '%s', event.target.value || undefined)",
+                  "this.style.color = this.options[this.selectedIndex].style.color;
+                   Reactable.setFilter('%s', '%s', event.target.value || undefined)",
                   session$ns("overview_table"), name
                 ),
                 "aria-label" = "Filter Trend",
                 class = "rt-filter", # same look as the other filter boxes
-                style = "width: 100%;",
-                tags$option(value = "", "All"),
-                lapply(present, tags$option)
+                style = paste0("width: 100%; color: ", trend_colour(""), ";"),
+                tags$option(value = "", style = paste0("color: ", trend_colour(""), ";"), "All"),
+                lapply(present, function(v) tags$option(style = paste0("color: ", trend_colour(v), ";"), v))
               )
             },
             filterMethod = JS("function(rows, columnId, filterValue) {
@@ -352,22 +354,12 @@ glanceServer <- function(id) {
             headerStyle = list(whiteSpace = "normal", wordBreak = "normal", lineHeight = "1.2"),
             cell = function(value, index) {
               if (is.na(value)) return("-")
-              text_color <- case_when(
-                grepl("Decline", value) ~ "#166534",
-                grepl("Growth|Increase", value) ~ "#991b1b",
-                TRUE ~ "#475569"
-              )
-              tags$span(style = list(color = text_color, fontWeight = "normal"), value)
+              tags$span(style = list(color = trend_colour(value), fontWeight = "normal"), value)
             },
             footer = function() {
               value <- display_df$Trend[total_idx]
               if (is.na(value)) return("-")
-              text_color <- case_when(
-                grepl("Decline", value) ~ "#166534",
-                grepl("Growth|Increase", value) ~ "#991b1b",
-                TRUE ~ "#475569"
-              )
-              tags$span(style = list(color = text_color, fontWeight = "bold"), value)
+              tags$span(style = list(color = trend_colour(value), fontWeight = "bold"), value)
             }
           ),
           

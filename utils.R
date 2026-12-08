@@ -1122,6 +1122,16 @@ reactable_rate_gradient_bar_formatter <- function(
   }
 }
 
+# Text colour for a trend label in the At a glance table (cells, footer and
+# the Trend filter dropdown): red for Growth, green for Decline, else grey.
+trend_colour <- function(label) {
+  dplyr::case_when(
+    grepl("Decline", label) ~ "#166534",
+    grepl("Growth|Increase", label) ~ "#991b1b",
+    TRUE ~ "#475569"
+  )
+}
+
 reactable_text_formatter <- function(positive_color = "#991b1b", negative_color = "#166534", total_color = "#0f172a") {
   function(value, index, name) {
     is_total <- table_data$Trust[index] == "Total"

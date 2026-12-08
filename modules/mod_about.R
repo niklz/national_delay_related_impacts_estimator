@@ -43,13 +43,15 @@ aboutUI <- function(id, title_1, title_2, title_3) {
             tags$strong("Nobody has counted these deaths or beds."),
             " NHS England publishes how many patients waited more than 4 hours to be admitted. The dashboard combines those numbers with effect sizes from published research to estimate the additional deaths and bed use that would be expected, on average, from delays on that scale."
           ),
-          tags$p(
-            "The estimates cannot say whether any individual patient was harmed. A trust's figures depend only on how many of its patients waited over 4 hours."
-          ),
-          tags$p(
-            "They are designed to be conservative: where the data leave a choice, the dashboard takes the one that gives the lower number. Each calculation is set out in the ",
-            tags$a(href = "#about-appendix", "Appendix", style = about_link_style),
-            " at the bottom of this page."
+          tags$div(
+            tags$p(
+              "The estimates cannot say whether any individual patient was harmed. A trust's figures depend only on how many of its patients waited over 4 hours."
+            ),
+            tags$p(
+              "They are designed to be conservative: where the data leave a choice, the dashboard takes the one that gives the lower number. Each calculation is set out in the ",
+              tags$a(href = "#about-appendix", "Appendix", style = about_link_style),
+              " at the bottom of this page."
+            )
           )
         )
       ),

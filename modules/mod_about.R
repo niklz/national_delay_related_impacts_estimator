@@ -198,21 +198,21 @@ aboutUI <- function(id, title_1, title_2, title_3) {
 
         about_h4("1. Which patients are counted"),
         about_p(
-          "For each trust and month, the dashboard takes the number of patients admitted via A&E more than 4 hours after the decision to admit (the 4 to 12 hour and over 12 hour groups added together)."
+          "For each trust and month, NHS England reports the number of Type 1, 2 and 3 admissions, and how many of those admissions (all types combined) waited 4 to 12 hours, and over 12 hours, after the decision to admit."
         ),
         about_p(
-          "NHS England reports this number for a provider's Type 1, 2 and 3 departments combined, but the research applies to Type 1 departments. So all of the provider's Type 2 and 3 admissions (typically 1 to 2% of admissions) are subtracted, as if every one of them had waited over 4 hours. If that takes the number below zero, it is set to zero, which is why a few trusts show no delay-related deaths."
+          "The research these estimates are based on applies to Type 1 departments. So all of the provider's Type 2 and 3 admissions (typically 1 to 2% of admissions) are subtracted from the total count of admissions delayed over 4 hours, as if every one of them had waited over 4 hours. If that takes the number below zero, it is set to zero."
         ),
 
         about_h4("2. Delay-related deaths"),
         about_p(
-          "In the research, 5.3% of patients admitted within 4 hours of the decision to admit died within 30 days. Waiting more than 4 hours was associated with 29% higher odds of death (an odds ratio of 1.29), which works out at about 6.7%. That difference of 1.4 percentage points means one additional death for about every 70 patients who waited over 4 hours (the 'number needed to harm', 69.7). So:"
+          "In the research, waiting more than 4 hours was associated with 29% higher odds of death within 30 days (an odds ratio of 1.29). Combined with the baseline rate (5.3% of patients admitted within 4 hours of the decision to admit died within 30 days), that effect means one additional death for about every 70 patients who waited over 4 hours (the 'number needed to harm', 69.7). So:"
         ),
         about_formula("Delay-related deaths = patients delayed over 4 hours ÷ 69.7"),
 
         about_h4("3. Excess bed use"),
         about_p(
-          "Waiting more than 4 hours was associated with a stay in hospital 27.2 hours longer on average (95% confidence interval 22.6 to 31.9 hours). Adding those extra hours up across all delayed patients in a month, and dividing by the number of hours in the month, gives the average number of beds occupied at any one time by the longer stays:"
+          "Waiting more than 4 hours was associated with a stay in hospital 27.2 hours longer on average. Adding those extra hours up across all delayed patients in a month, and dividing by the number of hours in the month, gives the average number of beds occupied at any one time by the longer stays:"
         ),
         about_formula("Excess beds = patients delayed over 4 hours × 27.2 ÷ (days in month × 24)"),
         about_p(
@@ -222,15 +222,15 @@ aboutUI <- function(id, title_1, title_2, title_3) {
 
         about_h4("4. Rates, regions and England"),
         about_p(
-          "Rates per 1,000 admissions divide by the trust's Type 1 admissions via A&E. Region and ICB figures add up their trusts. The England figure is NHS England's own national total, so it can differ slightly from the sum of the trusts shown."
+          "Rates per 1,000 admissions are the estimated delay-related deaths divided by the trust's Type 1 admissions via A&E, multiplied by 1,000. Region and ICB figures add up their trusts. The England figure is NHS England's own national total, so it can differ slightly from the sum of the trusts shown."
         ),
 
         about_h4("5. Trend"),
         about_p(
-          "The trend uses each trust's delay-related deaths per 1,000 admissions. The usual seasonal pattern is removed, then the last 12 months are tested for a steady rise or fall, allowing for the fact that every trust is tested at once. A trust gets ▲ Growth or ▼ Decline only if the change is consistent, is at least 2.5% of its rate a month and at least 1 per 1,000 admissions a year, and has taken its rate outside its usual range from earlier years. Otherwise it is ■ Stable."
+          "The trend uses each trust's delay-related deaths per 1,000 admissions. The trust's typical seasonal pattern is removed, then the last 12 months are tested for a steady rise or fall, using a method that one-off spikes barely affect. A trust is labelled as growing or declining only if the change is consistent and statistically significant, amounts to at least 2.5% of its rate a month and at least 1 per 1,000 admissions a year, and has taken its rate outside its usual range from earlier years. Otherwise it is ■ Stable."
         ),
         about_p(
-          "No trend is given for trusts with fewer than 50 patients delayed over 4 hours a month (✖ Low Baseline), 48 months of data or less (✖ Insufficient Data), or very erratic monthly figures (≁ High Volatility)."
+          "No trend is given for trusts with fewer than 50 patients delayed over 4 hours a month (Low Baseline), 48 months of data or fewer (Insufficient Data), or very erratic monthly figures (High Volatility)."
         ),
 
         about_h4("6. How conservative are the estimates?"),

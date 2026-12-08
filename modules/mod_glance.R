@@ -397,6 +397,9 @@ glanceServer <- function(id) {
           )
         )
       )
-    })
+    }) %>%
+      # Same table for every visitor while this process runs (the data is read
+      # once at startup), so build it once and reuse it: about 2.8 s a visitor.
+      bindCache(report_date, session$ns("overview_table"))
   })
 }

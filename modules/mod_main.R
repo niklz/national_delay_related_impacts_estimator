@@ -220,18 +220,26 @@ dashboardServer <- function(id, max_date) {
       }
     })
 
+    # Charts are cached across visitors (bindCache): the data is read once at
+    # startup, so the same inputs always give the same chart. Everyone lands on
+    # the same default view, so after the first visitor these come back at once
+    # instead of costing the server a few seconds per visitor.
+
     # 1. Time Series
-    output$time_series_plot <- renderGirafe({
-      print("time_series_plot is actively rendering")
+    ts_months <- reactive({
       slider_val <- if (!is.null(input$ts_date_slider)) {
         input$ts_date_slider
       } else {
         # Fallback to the exact default matching your UI
         c(max_date - months(6), max_date)
       }
+      lubridate::floor_date(as.Date(slider_val[1:2]), "month")
+    })
 
-      start_dt <- lubridate::floor_date(as.Date(slider_val[1]), "month")
-      end_dt <- lubridate::floor_date(as.Date(slider_val[2]), "month")
+    output$time_series_plot <- renderGirafe({
+      print("time_series_plot is actively rendering")
+      start_dt <- ts_months()[1]
+      end_dt <- ts_months()[2]
 
       filtered_ts_data <- ae_impacts %>%
         filter(period >= start_dt & period <= end_dt)
@@ -264,7 +272,8 @@ dashboardServer <- function(id, max_date) {
         width_svg = 6.0,
         height_svg = 5.0
       )
-    })
+    }) %>%
+      bindCache(ts_months())
 
     # 2. Choropleth Map
     output$choropleth <- renderGirafe({
@@ -299,7 +308,8 @@ dashboardServer <- function(id, max_date) {
         width_svg = 6.0,
         height_svg = 5.0
       )
-    })
+    }) %>%
+      bindCache(target_month_cluster())
 
     # 3. Funnel Plot Dropdown Dynamic Syncing
 observe({
@@ -403,6 +413,7 @@ observe({
         width_svg = 6.0,
         height_svg = 5.0
       )
-    })
+    }) %>%
+      bindCache(target_month_trust(), sort(input$highlighted_trusts), isTRUE(input$log_x))
   })
 }

@@ -49,13 +49,17 @@
 
 /* --- EXACT PORT OF WORKING INLINE TABLE STYLES --- */
 
-/* Force the body to be a full-height flex column with no internal scrolling */
+/* Breakdown cards: chart first, controls straight below, both starting at the
+   top. Every chart is the same size and starts at the same height, so the
+   titles (drawn at the top of each chart) and the control labels line up
+   across the three cards, whatever height each card's controls need. The top
+   padding keeps the titles clear of the card's "View fullscreen" button. */
 .content-card-body {
-    padding: 1rem !important; 
-    display: flex !important; 
-    flex-direction: column !important; 
-    justify-content: center !important; 
-    overflow: hidden !important; 
+    padding: 3rem 1rem 1rem 1rem !important;
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: flex-start !important;
+    overflow: hidden !important;
     height: 100% !important;
 }
 
@@ -117,14 +121,13 @@
     max-width: 100% !important;
     display: flex !important;
     flex-shrink: 0 !important;
+    margin-top: 0.75rem !important; /* same gap under every chart */
 }
 
-/* Card 1: Tighten the slider track spacing to bring the plot upwards */
+/* Card 1: the slider */
 .slider-breathing-room {
     align-items: flex-start !important;
     justify-content: flex-start !important;
-    padding-top: 5px !important;
-    margin-bottom: -15px !important; /* Pulls the plot area up to align titles */
 }
 
 .slider-breathing-room .shiny-input-container.form-group {
@@ -133,14 +136,12 @@
     text-align: left !important;
 }
 
-/* Cards 2 & 3: Match the vertical footprint of the slider block */
+/* Cards 2 & 3: month picker (and, for the funnel, trust picker and log switch) */
 .choropleth-control-header,
 .funnel-control-header {
     align-items: flex-end !important;
     justify-content: space-between !important;
     gap: 15px;
-    padding-top: 18px !important; /* Pushes the input down slightly to match slider depth */
-    margin-bottom: 15px !important;
 }
 
 .choropleth-control-header .shiny-input-container,

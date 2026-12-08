@@ -24,6 +24,9 @@ dashboardUI <- function(id, min_date, max_date, SPINNER_TYPE, title) {
 
     layout_columns(
       col_widths = c(4, 4, 4),
+      # Cards take the height of their content (all three match the tallest)
+      # rather than stretching to the window and leaving an empty band.
+      fill = FALSE,
 
       # CARD 1: TIME SERIES
       card(

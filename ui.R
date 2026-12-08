@@ -15,9 +15,13 @@ ui <- page_navbar(
     # primary = "#0#03087"
   ),
 
-  # Link directly to your CSS file inside the www directory
+  # Link directly to your CSS file inside the www directory. The ?v= part
+  # changes whenever the file does, so browsers don't keep an old copy.
   tags$head(
-    tags$link(rel = "stylesheet", type = "text/css", href = "style.css")
+    tags$link(
+      rel = "stylesheet", type = "text/css",
+      href = paste0("style.css?v=", substr(unname(tools::md5sum("www/style.css")), 1, 8))
+    )
   ),
 
   glanceUI(

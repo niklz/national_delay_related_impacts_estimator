@@ -10,28 +10,77 @@ library(patchwork)
 # ==========================================
 # HELPERS
 # ==========================================
-rate_labeller <- function(x) {
-  ifelse(x < 1e-10, "0", paste0("1 in ", round(1 / x)))
+# ------------------------------------------
+# RATE WORDING
+# One wording for the delay-related death rate on every panel:
+#   "Delay-related death rate: 4.8 per 1,000 admissions (1 in 210)"
+# 1 decimal place; "1 in N" only for a positive rate, never for a difference
+# between two rates. Rates passed in are deaths per admission.
+# ------------------------------------------
+
+# "4.8", or "+1.2" / "-0.3" when signed
+fmt_per_k <- function(rate, signed = FALSE, accuracy = 0.1) {
+  scales::number(
+    1000 * rate,
+    accuracy = accuracy, big.mark = ",",
+    style_positive = if (signed) "plus" else "none"
+  )
 }
 
-per_k_labeller <- function(x, tol = 1e-4, newline = TRUE, one_in = TRUE, accuracy = 1) {
-  # 1. Main per-thousand formatting (vectorized via scales::number)
-  per_k_val <- 1000 * x
-  per_k_str <- paste0(scales::number(per_k_val, accuracy = accuracy, big.mark = ","), " per thousand")
-  
-  # 2. '1 in N' calculation (only calculated, formatted for positive values)
-  # Suppress warnings for 1/0 or 1/negative since case_when handles filtering
-  one_in_str <- suppressWarnings(
-    paste0(" (1 in ", scales::number(1 / x, accuracy = 1, big.mark = ","), ")")
+# "1 in 210": to the nearest 10 from 100 up; NA unless the rate is positive
+fmt_one_in <- function(rate) {
+  n <- suppressWarnings(1 / rate)
+  n <- ifelse(n >= 100, round(n, -1), round(n))
+  ifelse(!is.na(rate) & rate > 0, paste0("1 in ", scales::comma(n, accuracy = 1)), NA_character_)
+}
+
+# Estimated deaths: 1 decimal place under 10, so a small trust's 0.4 does not
+# show as 0; whole numbers above
+fmt_deaths <- function(x) {
+  ifelse(
+    is.na(x), "-",
+    ifelse(abs(x) < 9.95, scales::number(x, accuracy = 0.1), scales::comma(x, accuracy = 1))
   )
-  
-  sep <- if (newline) "\n" else " "
-  
-  # 3. Vectorized logic using case_when
-  dplyr::case_when(
-    is.na(x) | abs(x) < tol ~ "0",
-    !one_in | x < 0          ~ per_k_str,
-    TRUE                    ~ paste0(per_k_str, sep, "(1 in ", suppressWarnings(scales::number(1 / x, accuracy = 1, big.mark = ",")), ")")
+}
+
+# Colour-scale labels: "5 (1 in 200)"; the legend title carries the unit
+legend_rate_labeller <- function(rate) {
+  per_k <- scales::number(1000 * rate, accuracy = 0.1, drop0trailing = TRUE)
+  one_in <- fmt_one_in(rate)
+  ifelse(is.na(one_in), per_k, paste0(per_k, "\n(", one_in, ")"))
+}
+
+LEGEND_RATE_TITLE <- "Delay-related deaths per 1,000 admissions"
+
+# Hover tooltips share one layout: bold name, grey date, then one line per
+# figure with its value in bold. ggiraph renders tooltips as HTML.
+tooltip_header <- function(name, period) {
+  paste0(
+    "<b>", htmltools::htmlEscape(name), "</b><br>",
+    "<span style='color:#64748b;'>", format(period, "%B %Y"), "</span>"
+  )
+}
+
+tooltip_line <- function(label, value, after = "") {
+  paste0("<br>", label, ": <b>", value, "</b>", after)
+}
+
+tooltip_rate_line <- function(rate) {
+  one_in <- fmt_one_in(rate)
+  tooltip_line(
+    "Delay-related death rate",
+    paste0(fmt_per_k(rate), " per 1,000 admissions"),
+    ifelse(is.na(one_in), "", paste0(" (", one_in, ")"))
+  )
+}
+
+# The standard tooltip for a place and month
+rate_tooltip <- function(name, period, deaths, admissions) {
+  paste0(
+    tooltip_header(name, period),
+    tooltip_rate_line(deaths / admissions),
+    tooltip_line("Estimated delay-related deaths", fmt_deaths(deaths)),
+    tooltip_line("Type 1 admissions", scales::comma(admissions, accuracy = 1))
   )
 }
 
@@ -96,11 +145,7 @@ time_series_plot <- function(data, plot_region, base = 11, wrap = 40) {
       rate = excess_mort / tot_ae_adm,
       denom = ifelse(is.na(rate) | rate == 0, 0, round((1 / rate) / 10) * 10),
       precise_denom = round(1 / rate),
-      tooltip_text = paste0(
-        parent_org, ", ", format(period, "%Y %B"), "\n",
-        scales::comma(round(excess_mort)), " delay-related deaths\n",
-        "DRD Rate*: ", per_k_labeller(rate, accuracy = 0.1, newline = FALSE)
-      )
+      tooltip_text = rate_tooltip(str_replace_all(parent_org, "\n", " "), period, excess_mort, tot_ae_adm)
     )
   
   label_data <- plot_data %>% filter(period == max(period))
@@ -304,11 +349,7 @@ funnel_plot <- function(
       point_size   = ifelse(is_highlighted, 3.5, 2.5),
       point_alpha  = ifelse(is_highlighted, 1.0, 0.8),
       
-      tooltip = paste0(
-        org, ", ", format(period, "%Y %B"), "\n",
-        scales::comma(round(excess_mort)), " delay-related deaths\n",
-        "DRD Rate*: ", per_k_labeller(rate, accuracy = 0.1, newline = FALSE)
-      )
+      tooltip = rate_tooltip(org, period, excess_mort, tot_ae_adm)
     )
 
   # 2. Derive Coordinate Anchors
@@ -364,7 +405,7 @@ funnel_plot <- function(
   p <- p + 
     ggplot2::annotate(
       "text", x = x_max, y = mu, colour = "steelblue",
-      label = paste0("National average\n(", rate_labeller(mu), ")"),
+      label = paste0("National average\n", fmt_per_k(mu), " (", fmt_one_in(mu), ")"),
       hjust = 1.05, vjust = 0.5, size = base * 0.8 / 2.83464, fontface = "italic"
     ) +
     ggplot2::annotate(
@@ -389,7 +430,7 @@ funnel_plot <- function(
       title = str_wrap("Trust-level delay-related deaths per 1,000 admissions", wrap),
       x = "Total type-1 A&E admissions",
       y = NULL,
-      fill = str_wrap("Mortality risk rate (e.g., 1 in 100 admissions)", 60) 
+      fill = LEGEND_RATE_TITLE
     ) +
     
     ggplot2::scale_fill_stepsn(
@@ -397,7 +438,7 @@ funnel_plot <- function(
       limits = function(l) range(auto_map_breaks(max_groups = 5)(l)),
       colors = as.character(base_colors),
       oob = scales::squish,
-      labels = per_k_labeller,
+      labels = legend_rate_labeller,
       # limits = c(0, y_limit), 
       guide = ggplot2::guide_colorsteps(
         title.position = "top", even.steps = TRUE, show.limits = FALSE,
@@ -449,15 +490,7 @@ choropleth_plot <- function(data, shp, base = 11, wrap = 40) {
       rate_bin = str_c("1 in ", denom),
       bin_numeric = 1 / as.numeric(str_extract(rate_bin, "\\d+")),
       precise_denom = round(1 / rate),
-      tooltip_text = paste0(
-        cluster,
-        ", ",
-        format(period, "%Y %B"),
-        "\n",
-        scales::comma(round(excess_mort)),
-        " delay-related deaths",
-        "\nDRD Rate*: ", per_k_labeller(rate, accuracy = 0.1, newline = FALSE)
-      )
+      tooltip_text = rate_tooltip(cluster, period, excess_mort, tot_ae_adm)
     )
 
 
@@ -487,7 +520,7 @@ choropleth_plot <- function(data, shp, base = 11, wrap = 40) {
       colors = as.character(base_colors),
       # breaks = rate_breaks,
       # values = scales::rescale(rate_breaks),
-      labels = per_k_labeller,
+      labels = legend_rate_labeller,
       oob = scales::squish,
       # limits = range(rate_breaks),
       guide = guide_colorsteps(
@@ -500,7 +533,7 @@ choropleth_plot <- function(data, shp, base = 11, wrap = 40) {
     ) +
     labs(
       title = str_wrap("ICB-level delay-related deaths per 1,000 admissions", wrap),
-      fill = str_wrap("Mortality risk rate (e.g., 1 in 100 admissions)", 80)
+      fill = LEGEND_RATE_TITLE
     ) +
     theme_void(base_size = base) +
     theme(
@@ -1162,8 +1195,8 @@ prep_historical_data <- function(df) {
     ) %>%
     mutate(
       Level = "region",
-      `Estimated DRD` = round(excess_mort, 0), 
-      `Estimated excess bed utilisation` = round(excess_beds, 0) 
+      `Estimated DRD` = excess_mort, 
+      `Estimated excess bed utilisation` = excess_beds 
     )
 
   # --- 2. CLUSTER LEVEL AGGREGATION ---
@@ -1176,8 +1209,8 @@ prep_historical_data <- function(df) {
     ) %>%
     mutate(
       Level = "cluster",
-      `Estimated DRD` = round(excess_mort, 0),
-      `Estimated excess bed utilisation` = round(excess_beds, 0) 
+      `Estimated DRD` = excess_mort,
+      `Estimated excess bed utilisation` = excess_beds 
     )
 
   # --- 3. TRUST (ORG) LEVEL AGGREGATION ---
@@ -1190,8 +1223,8 @@ prep_historical_data <- function(df) {
     ) %>%
     mutate(
       Level = "trust",
-      `Estimated DRD` = round(excess_mort, 0),
-      `Estimated excess bed utilisation` = round(excess_beds, 0)  
+      `Estimated DRD` = excess_mort,
+      `Estimated excess bed utilisation` = excess_beds  
     )
 
   # --- 4. BIND TOGETHER INTO LONG-FORMAT ---

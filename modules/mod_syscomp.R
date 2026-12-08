@@ -408,8 +408,27 @@ sysCompServer <- function(id, ts_data, choices_list) {
           filter(Group_Name != "National average")
       } else {
         plot_df <- plot_df %>%
-          mutate(display_rate = rate)
+          mutate(display_rate = rate, baseline_rate = NA_real_)
       }
+
+      # Hover text, in the dashboard's standard tooltip layout
+      plot_df <- plot_df %>%
+        mutate(
+          tooltip_text = if (input$resid == "Relative") {
+            paste0(
+              tooltip_header(Group_Name, Month_Date),
+              tooltip_line(
+                "Difference from England",
+                paste0(fmt_per_k(display_rate, signed = TRUE), " per 1,000 admissions"),
+                paste0(" (England: ", fmt_per_k(baseline_rate), ")")
+              ),
+              tooltip_line("Estimated delay-related deaths", fmt_deaths(`Estimated DRD`)),
+              tooltip_line("Type 1 admissions", scales::comma(`Total Admissions`, accuracy = 1))
+            )
+          } else {
+            rate_tooltip(Group_Name, Month_Date, `Estimated DRD`, `Total Admissions`)
+          }
+        )
 
       # Scale rate to per 1,000
       plot_df <- plot_df %>%
@@ -498,20 +517,7 @@ sysCompServer <- function(id, ts_data, choices_list) {
           aes(
             group = Group_Name,
             data_id = Group_Name,
-            tooltip = paste0(
-              "<strong>",
-              Group_Name,
-              "</strong><br/>",
-              "Month: ",
-              format(Month_Date, "%B %Y"),
-              "<br/>",
-              ifelse(input$resid == "Relative", "DRD Rate* difference to national: ", "DRD Rate*: "),
-              per_k_labeller(display_rate, accuracy = 0.1, newline = FALSE),
-              "<br/>",
-              "Total Admissions: ", 
-              scales::comma(`Total Admissions`)
-              
-            )
+            tooltip = tooltip_text
           ),
           size = 3.5
         ) +
@@ -651,6 +657,8 @@ sysCompServer <- function(id, ts_data, choices_list) {
         "Please select groups from the selector to produce chart"
       ))
 
+      bed_window <- paste0(format(window_start, "%b %Y"), " \u2013 ", format(max_date, "%b %Y"))
+
       # Mean over the 12 months; wrap Group_Name string
       summary_df <- plot_df %>%
         summarise(
@@ -686,10 +694,12 @@ sysCompServer <- function(id, ts_data, choices_list) {
         geom_col_interactive(
           aes(
             tooltip = paste0(
-              "<strong>",
-              Group_Name,
-              "</strong><br>Estimated excess beds utilised: ",
-              round(`Estimated excess bed utilisation`, 0)
+              "<b>", htmltools::htmlEscape(stringr::str_replace_all(Group_Name, "\n", " ")), "</b>",
+              tooltip_line(
+                "Estimated excess beds in use",
+                scales::comma(`Estimated excess bed utilisation`, accuracy = 1),
+                paste0(", average ", bed_window)
+              )
             )
           ),
           width = 0.4,

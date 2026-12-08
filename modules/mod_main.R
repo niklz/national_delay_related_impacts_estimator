@@ -67,7 +67,7 @@ dashboardUI <- function(id, min_date, max_date, SPINNER_TYPE, title) {
               min = min_date,
               max = max_date,
               value = c(max_date - months(6), max_date),
-              timeFormat = "%Y-%m",
+              timeFormat = "%b %Y",
               step = 30.5,
               width = "100%"
             )
@@ -100,7 +100,7 @@ dashboardUI <- function(id, min_date, max_date, SPINNER_TYPE, title) {
               maxDate = max_date,
               view = "months",
               minView = "months",
-              dateFormat = "yyyy MMMM",
+              dateFormat = "MMMM yyyy",
               monthsField = "months",
               addon = "none",
               width = "100%"
@@ -144,7 +144,7 @@ dashboardUI <- function(id, min_date, max_date, SPINNER_TYPE, title) {
                 maxDate = max_date,
                 view = "months",
                 minView = "months",
-                dateFormat = "yyyy MMMM",
+                dateFormat = "MMMM yyyy",
                 monthsField = "months",
                 addon = "none",
                 width = "100%"

@@ -186,7 +186,7 @@ sysCompServer <- function(id, ts_data, choices_list) {
       # 1. Show the informational pop-up
       showModal(modalDialog(
         title = "Explore System Comparison",
-        "Three regions have been randonly selected to get you started. You can change your selection using the dropdown on the left.",
+        "Three regions have been randomly selected to get you started. You can change your selection using the dropdown on the left.",
         easyClose = TRUE,
         footer = modalButton("Start Exploring")
       ))

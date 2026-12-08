@@ -15,7 +15,7 @@ aboutUI <- function(id, title_1, title_2, title_3) {
       ),
       tags$p(
         style = "font-size: 1.1rem; line-height: 1.6; margin-bottom: 20px;",
-        "Studies have indicated that delays to the admission of patients from A&E departments ('boarding') is associated with patient harm and inefficient healthcare operation."
+        "Studies have indicated that delays to the admission of patients from A&E departments ('boarding') are associated with patient harm and inefficient healthcare operation."
       ),
       tags$p(
         style = "font-size: 1.1rem; line-height: 1.6; margin-bottom: 20px;",

@@ -180,7 +180,7 @@ dashboardUI <- function(id, min_date, max_date, SPINNER_TYPE, title) {
           # div(
           #   class = "content-caption",
           #   tags$strong("Figure 3: "),
-          #   "Funnel plot of delay-related deaths versus montly admissions at Trust-level."
+          #   "Funnel plot of delay-related deaths versus monthly admissions at Trust-level."
           # )
         )
       )

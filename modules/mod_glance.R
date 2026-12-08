@@ -112,12 +112,13 @@ glanceUI <- function(id,
         tags$div(
           style = "margin: 0; font-size: 16px; color: #334155; line-height: 1.2;",
           tags$p(
-            "This dashboard reports on Type 1 A&E admissions and delays (measured from the Decision to Admit to the ultimate admission). Data is publicly available and sourced from NHS England. It also displays the estimated clinical impacts of these delays, specifically delay-related deaths (30-day mortality risk) and excess bed utilisation associated with delays exceeding 4 hours, based on research published in the Emergency Medicine Journal (BMJ).",
+            "Type 1 A&E admissions and delays (measured from the Decision to Admit to the ultimate admission), from NHS England data. Estimated clinical impacts of these delays, specifically delay-related deaths (30-day mortality risk) and excess bed utilisation associated with delays exceeding 4 hours, are also displayed, based on research published in the Emergency Medicine Journal (BMJ).",
             "See the 'About' tab for more information on the paper and source data."
           ),
           tags$div(
             style = "margin-top: 8px; line-height: 1.3;",
-            tags$sup("†"), "The trend in delay-related deaths (per 1,000 admissions) is based on the last 12 months of data, seasonally adjusted."
+            # Describes the trend rule in excess_impacts_national's classify_trends()
+            tags$sup("†"), "The trend of delay-related deaths per 1,000 admissions, last 12 months, seasonally adjusted. ▲/▼: a steady rise or fall of at least 1 per 1,000 a year, beyond the usual range of earlier years; ■: no such change."
           ),
           tags$div(
             style = "margin-top: 4px; line-height: 1.3;",
@@ -327,26 +328,38 @@ glanceServer <- function(id) {
           
           Trend = colDef(
             header = function(value) tags$span("Trend", tags$sup("†")),
+            # Dropdown of the trend labels instead of a free-text filter
+            filterInput = function(values, name) {
+              trend_order <- c("Growth", "Decline", "Stable", "High Volatility", "Insufficient Data", "Low Baseline")
+              present <- unique(na.omit(values))
+              present <- present[order(match(sub("^\\S+\\s+", "", present), trend_order))]
+              # Colour each option, and the box itself, as the table colours the label
+              tags$select(
+                onchange = sprintf(
+                  "this.style.color = this.options[this.selectedIndex].style.color;
+                   Reactable.setFilter('%s', '%s', event.target.value || undefined)",
+                  session$ns("overview_table"), name
+                ),
+                "aria-label" = "Filter Trend",
+                class = "rt-filter", # same look as the other filter boxes
+                style = paste0("width: 100%; color: ", trend_colour(""), ";"),
+                tags$option(value = "", style = paste0("color: ", trend_colour(""), ";"), "All"),
+                lapply(present, function(v) tags$option(style = paste0("color: ", trend_colour(v), ";"), v))
+              )
+            },
+            filterMethod = JS("function(rows, columnId, filterValue) {
+              return rows.filter(function(row) { return row.values[columnId] === filterValue })
+            }"),
             minWidth = 100,
             headerStyle = list(whiteSpace = "normal", wordBreak = "normal", lineHeight = "1.2"),
             cell = function(value, index) {
               if (is.na(value)) return("-")
-              text_color <- case_when(
-                grepl("Decline", value) ~ "#166534",
-                grepl("Growth|Increase", value) ~ "#991b1b",
-                TRUE ~ "#475569"
-              )
-              tags$span(style = list(color = text_color, fontWeight = "normal"), value)
+              tags$span(style = list(color = trend_colour(value), fontWeight = "normal"), value)
             },
             footer = function() {
               value <- display_df$Trend[total_idx]
               if (is.na(value)) return("-")
-              text_color <- case_when(
-                grepl("Decline", value) ~ "#166534",
-                grepl("Growth|Increase", value) ~ "#991b1b",
-                TRUE ~ "#475569"
-              )
-              tags$span(style = list(color = text_color, fontWeight = "bold"), value)
+              tags$span(style = list(color = trend_colour(value), fontWeight = "bold"), value)
             }
           ),
           
@@ -384,6 +397,9 @@ glanceServer <- function(id) {
           )
         )
       )
-    })
+    }) %>%
+      # Same table for every visitor while this process runs (the data is read
+      # once at startup), so build it once and reuse it: about 2.8 s a visitor.
+      bindCache(report_date, session$ns("overview_table"))
   })
 }

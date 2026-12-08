@@ -186,7 +186,7 @@ sysCompServer <- function(id, ts_data, choices_list) {
       # 1. Show the informational pop-up
       showModal(modalDialog(
         title = "Explore System Comparison",
-        "Three regions have been randonly selected to get you started. You can change your selection using the dropdown on the left.",
+        "Three regions have been randomly selected to get you started. You can change your selection using the dropdown on the left.",
         easyClose = TRUE,
         footer = modalButton("Start Exploring")
       ))
@@ -290,19 +290,6 @@ sysCompServer <- function(id, ts_data, choices_list) {
       pal_vec <- color_assignments$mapping
       pal_vec["National average"] <- baseline_color
       pal_vec
-    })
-
-
-    # --------------------------------------------------------------------------
-    # 1. INSTANT SELECTIZE CHOICES
-    # --------------------------------------------------------------------------
-    observeEvent(input$geo_level, {
-      current_choices <- choices_list[[input$geo_level]]
-      shinyWidgets::updateVirtualSelect(
-        session = session,
-        inputId = "selected_entities",
-        choices = current_choices
-      )
     })
 
     # Shared graphic configurations (Your exact theme variables)
@@ -642,10 +629,15 @@ sysCompServer <- function(id, ts_data, choices_list) {
         )
       }
 
+      # Same 12-month window as the deaths chart beside it
+      max_date <- max(ts_data()$Month_Date, na.rm = TRUE)
+      window_start <- max_date %m-% months(11)
+
       plot_df <- ts_data() %>%
         filter(
           Level == input$geo_level,
-          Group_Name %in% input$selected_entities
+          Group_Name %in% input$selected_entities,
+          Month_Date >= window_start
         ) %>%
         mutate(
           Group_Name = str_trim(str_remove_all(
@@ -659,7 +651,7 @@ sysCompServer <- function(id, ts_data, choices_list) {
         "Please select groups from the selector to produce chart"
       ))
 
-      # Wrap Group_Name string
+      # Mean over the 12 months; wrap Group_Name string
       summary_df <- plot_df %>%
         summarise(
           `Estimated excess bed utilisation` = mean(
@@ -720,8 +712,8 @@ sysCompServer <- function(id, ts_data, choices_list) {
             x = Group_Name,
             col = Group_Name
           ),
-          label = fontawesome("fa-bed"),
-          family = "fontawesome-webfont",
+          label = BED_ICON,
+          family = ICON_FONT,
           vjust = -0.5,
           hjust = 0.5,
           size = 1.5 * geom_text_size,
@@ -735,7 +727,7 @@ sysCompServer <- function(id, ts_data, choices_list) {
           x = NULL,
           y = NULL
         ) +
-        theme_minimal(base_family = "open_sans", base_size = b_s) +
+        theme_minimal(base_size = b_s) +
         theme(
           plot.margin = aligned_margin,
           
